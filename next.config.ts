@@ -5,11 +5,20 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 // GIEO_STATIC=1 (scripts/build-pages.mjs): a static export for GitHub Pages, served under /<repo>/. No server
 // there, so no middleware, no on-demand OG image and no headers(); the build script handles the first two.
+// No image optimiser either: next/image picks among the photo sizes already on disk (src/lib/image-loader.ts),
+// at the three widths scripts/process-images.mjs writes.
 const pages = process.env.GIEO_STATIC === '1';
 const basePath = pages ? process.env.GIEO_BASE_PATH || '/GIEO-SITE' : '';
 
 const nextConfig: NextConfig = {
-  ...(pages ? { output: 'export' as const, basePath, trailingSlash: true, images: { unoptimized: true } } : {}),
+  ...(pages
+    ? {
+        output: 'export' as const,
+        basePath,
+        trailingSlash: true,
+        images: { loader: 'custom' as const, loaderFile: './src/lib/image-loader.ts', deviceSizes: [640, 1024, 1600], imageSizes: [320] },
+      }
+    : {}),
   // GIEO_DIST lets two builds run side by side (a review server and a worker's) without sharing .next.
   distDir: process.env.GIEO_DIST || '.next',
   // Stops Next picking a parent folder (a stray C:\Users\maxwe\pnpm-lock.yaml) as the workspace root.

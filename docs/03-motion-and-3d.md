@@ -99,7 +99,7 @@ The three animations are one continuous story: **a seed is sown → its stem bec
 
 | Tier | Trigger | Experience |
 |---|---|---|
-| **Full** | WebGL2 OK and first 30 frames average under 22 ms | Real-time R3F scenes as above |
+| **Full** | WebGL2 OK and first 30 frames average under 22 ms (amended 2026-12-06: where the display is drawn at a slower steady pace, 30 fps in Low Power Mode or under an energy saver, the line is 1.3 times that pace; a pace under 25 fps is slow) | Real-time R3F scenes as above |
 | **Lite** | Low-end signals (`deviceMemory ≤ 4`, `hardwareConcurrency ≤ 4`, slow first frames) or Save-Data on | Same three animations as **scroll-scrubbed videos** rendered from the same Blender scenes (all-intra H.264 so scrubbing is smooth), 720p on mobile, ≤ 3 MB each, lazy-loaded |
 | **Still** | No WebGL, reduced motion, or video fails | Key frames as AVIF/WebP posters with fades |
 

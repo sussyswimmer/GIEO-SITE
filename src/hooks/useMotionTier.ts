@@ -4,21 +4,23 @@ import { pickTier, type Tier, type TierSignals } from '@/lib/tier';
 
 type NavigatorExtras = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
 
-function measureFrames(): Promise<number> {
+/** The first 30 frames: their average gap, and their usual one (the median), which is the display's pace. */
+function measureFrames(): Promise<{ avgFrameMs: number; frameMs: number }> {
   return new Promise((resolve) => {
     const deltas: number[] = [];
     let last = 0;
     let raf = 0;
     const timeout = setTimeout(() => {
       cancelAnimationFrame(raf);
-      resolve(Infinity);
+      resolve({ avgFrameMs: Infinity, frameMs: Infinity });
     }, 3000);
     const tick = (t: number) => {
       if (last) deltas.push(t - last);
       last = t;
       if (deltas.length >= 30) {
         clearTimeout(timeout);
-        resolve(deltas.reduce((a, b) => a + b, 0) / deltas.length);
+        const sorted = [...deltas].sort((a, b) => a - b);
+        resolve({ avgFrameMs: deltas.reduce((a, b) => a + b, 0) / deltas.length, frameMs: sorted[sorted.length >> 1] });
       } else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -48,7 +50,7 @@ async function detectTier(): Promise<Tier> {
       document.addEventListener('visibilitychange', onVisible);
     });
   }
-  return pickTier({ ...signals, avgFrameMs: await measureFrames() });
+  return pickTier({ ...signals, ...(await measureFrames()) });
 }
 
 export function useMotionTier(start = false) {
