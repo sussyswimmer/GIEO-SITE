@@ -1,3 +1,5 @@
+import { READER_INPUTS } from './first-visit';
+
 /**
  * Where the reader was on a page, kept as "this far into that section" and not in pixels: the pinned scenes
  * add several screens of height once the motion runtime is up, and the two languages differ in length, so a
@@ -6,7 +8,11 @@
  */
 type Spot = { section: number; at: number };
 
-const key = (path: string) => `gieo:spot:${path}`;
+/** One place per history entry, so that a page visited twice has two; per page where the browser has no such key. */
+const key = () => {
+  const { navigation } = window as { navigation?: { currentEntry?: { key: string } | null } };
+  return `gieo:spot:${navigation?.currentEntry?.key ?? ''}:${location.pathname}`;
+};
 let onPath = ''; // the page being watched
 let backTo = ''; // the page the reader came back to with Back, Forward or a reload
 let carried: Spot | null = null; // kept across a language switch
@@ -32,14 +38,24 @@ function offsetOf(spot: Spot): number | null {
   return r ? r.top + window.scrollY + spot.at * r.height : null;
 }
 
-function saved(path: string): Spot | null {
+function saved(): Spot | null {
   try {
-    return JSON.parse(sessionStorage.getItem(key(path)) ?? 'null') as Spot | null;
+    return JSON.parse(sessionStorage.getItem(key()) ?? 'null') as Spot | null;
   } catch {
     return null;
   }
 }
 
+/** The element the address points to. Not every # is one, and a malformed one must not take the page down. */
+function target(): HTMLElement | null {
+  try {
+    return document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  } catch {
+    return null;
+  }
+}
+
+let opened = false; // the first page of this load has been placed
 if (typeof window !== 'undefined') {
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (nav && nav.type !== 'navigate') backTo = location.pathname;
@@ -68,9 +84,13 @@ export function carrySpot() {
 /** Remembers the spot on this page as the reader scrolls, and works out where the page should open. */
 export function watchSpot(): () => void {
   const path = (onPath = location.pathname);
-  const spot = carried ?? (backTo === path ? saved(path) : null);
-  const place = !spot && backTo !== path && location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  if (spot) hold = () => offsetOf(spot);
+  // On a slow phone the reader may have scrolled before this script arrived: then the page is theirs already.
+  const moved = !opened && (window as { gieoMoved?: boolean }).gieoMoved;
+  opened = true;
+  const spot = carried ?? (backTo === path ? saved() : null);
+  const place = !spot && backTo !== path ? target() : null;
+  if (moved) settleSpot();
+  else if (spot) hold = () => offsetOf(spot);
   else if (place) hold = () => place.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(place).scrollMarginTop) || 0);
   else settleSpot();
   holdSpot();
@@ -81,19 +101,18 @@ export function watchSpot(): () => void {
     timer = undefined;
     if (hold || location.pathname !== path) return; // still settling, or already another page
     try {
-      sessionStorage.setItem(key(path), JSON.stringify(read()));
+      sessionStorage.setItem(key(), JSON.stringify(read()));
     } catch {}
   };
   const later = () => (timer ??= setTimeout(save, 150));
   const again = () => holdSpot(); // the browser puts its own pixel position back around `load`
-  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-  inputs.forEach((e) => window.addEventListener(e, settleSpot, { passive: true }));
+  READER_INPUTS.forEach((e) => window.addEventListener(e, settleSpot, { passive: true }));
   window.addEventListener('scroll', later, { passive: true });
   window.addEventListener('pagehide', save);
   window.addEventListener('load', again);
   return () => {
     clearTimeout(timer);
-    inputs.forEach((e) => window.removeEventListener(e, settleSpot));
+    READER_INPUTS.forEach((e) => window.removeEventListener(e, settleSpot));
     window.removeEventListener('scroll', later);
     window.removeEventListener('pagehide', save);
     window.removeEventListener('load', again);

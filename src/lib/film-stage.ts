@@ -299,6 +299,7 @@ function mountFrames(
     try {
       const { signal } = download;
       const index = await fetch(`${base}.json`, { signal });
+      wait();
       if (!index.ok) {
         void index.body?.cancel();
         throw new Error(String(index.status));
@@ -307,6 +308,7 @@ function mountFrames(
       const config: VideoDecoderConfig = { codec, optimizeForLatency: true };
       if (at.length !== m.frames + 1 || !(await VideoDecoder.isConfigSupported(config)).supported) throw new Error('unsupported');
       const res = await fetch(base, { signal });
+      wait();
       if (!res.ok) {
         void res.body?.cancel();
         throw new Error(String(res.status));
@@ -557,6 +559,7 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
     (entries) => {
       const e = entries[entries.length - 1];
       if (!e.isIntersecting && video) {
+        near = false; // on a long jump this can come before nearIo's word: next() must not start it again
         stopVideo();
         next();
       }

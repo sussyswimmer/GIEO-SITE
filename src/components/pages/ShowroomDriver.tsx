@@ -3,8 +3,19 @@
 import { useEffect } from 'react';
 import { approach, focus, slotOffset, trackProgress } from '@/lib/showroom';
 
-/** The row needs a screen's height for a name and its product. A wide window has room beside them instead. */
-const FITS = '(min-height: 37.5rem), (min-width: 64rem)';
+/**
+ * The row needs a screen's height (600 px) for a name and its product. A wide window has room beside them instead.
+ * Measured in svh, not asked of a media query: a phone's browser bar sliding away changes the query's height, and
+ * the row would become a list, and back, under the reader's thumb.
+ */
+function fits(): boolean {
+  if (matchMedia('(min-width: 64rem)').matches) return true;
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:100svh';
+  const { height } = probe.getBoundingClientRect();
+  probe.remove();
+  return height >= 600;
+}
 
 /**
  * Moves the Collections track: while the run is pinned, scrolling down slides the row left (eased, never
@@ -16,16 +27,16 @@ const FITS = '(min-height: 37.5rem), (min-width: 64rem)';
 export function ShowroomDriver() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const fits = matchMedia(FITS);
     let stop: (() => void) | undefined;
     const turn = () => {
+      if (fits() === !!stop) return;
       stop?.();
-      stop = fits.matches ? drive() : undefined;
+      stop = stop ? undefined : drive();
     };
     turn();
-    fits.addEventListener('change', turn);
+    window.addEventListener('resize', turn);
     return () => {
-      fits.removeEventListener('change', turn);
+      window.removeEventListener('resize', turn);
       stop?.();
     };
   }, []);

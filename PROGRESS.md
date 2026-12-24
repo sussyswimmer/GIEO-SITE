@@ -921,4 +921,6 @@ Checks (production build): `qa-a11y` 20 of 20; `qa-fuller-b pace` on all seven s
 
 `qa-redesign` fails eight checks (the last hero line at 375×667 in both languages, the initiative line held for one shot in four strips, the pillar deck that never stacks at 1440×900 in both languages) and `qa-boot` is over its 150 ms limit here. All of it is the same on the commit before this work, measured side by side; none of it was changed.
 
-Not tested: a real iPhone, Safari, Firefox, a machine with a GPU.
+**Review, the same day.** An independent review of the first commit found eight defects, all fixed in the next one: a reader who scrolled before the scripts arrived was pulled back; the page jumped to the hero when the window came back to the front with a hero link focused; a malformed `#` (`/about#%`) took the page down; a film cut on a long jump could start again off screen, and slow response headers counted as a stall; the 404's Vietnamese links opened the English site; the Collections row could turn into a list while a phone's browser bar moved; with storage blocked the loader came back on every reload; a page visited twice had one place, not two. New check: `scripts/qa-return.mjs`. It fails on the first commit and passes on this one, on the server build and on the export.
+
+Not tested: a real iPhone (the browser bar and the Collections row above all), Safari, Firefox, a machine with a GPU, a real switch between browser tabs (the check sends the events a browser sends).
