@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { TextArea, TextField } from '@/components/ui/Field';
 import { Heading } from '@/components/ui/Typography';
+import { cx } from '@/lib/cx';
 import { EMAIL } from '@/lib/site';
 
 export type ContactFormLabels = Record<'title' | 'name' | 'message' | 'submit' | 'note' | 'copy' | 'copied', string>;
@@ -52,12 +53,15 @@ export function ContactForm({ labels, siteName }: { labels: ContactFormLabels; s
   }
 
   async function copy() {
+    setCopied(false); // so that a second press is announced as well, and shows for its full time
     try {
       await navigator.clipboard.writeText(EMAIL);
       setCopied(true);
     } catch {
-      // The browser refused (an in-app browser, an old one): select the address, ready to copy by hand.
+      // The browser refused (an in-app browser, an old one): select the address and copy it the old way. If that
+      // is refused too, it stays selected, ready to copy by hand.
       if (address.current) getSelection()?.selectAllChildren(address.current);
+      if (document.execCommand('copy')) setCopied(true);
     }
   }
   useEffect(() => {
@@ -87,7 +91,11 @@ export function ContactForm({ labels, siteName }: { labels: ContactFormLabels; s
           {EMAIL}
         </strong>
         <Button variant="secondary" onClick={copy}>
-          {copied ? labels.copied : labels.copy}
+          {/* Both in one cell: the button keeps the width of the longer, so it never moves from under the pointer. */}
+          <span className="grid">
+            <span className={cx('[grid-area:1/1]', copied && 'invisible')}>{labels.copy}</span>
+            <span className={cx('[grid-area:1/1]', !copied && 'invisible')}>{labels.copied}</span>
+          </span>
         </Button>
         <span role="status" className="sr-only">
           {copied ? labels.copied : ''}

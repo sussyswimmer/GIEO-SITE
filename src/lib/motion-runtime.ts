@@ -405,16 +405,17 @@ function mountSow(reduced: boolean): () => void {
       );
       if (until < 1) tl.to(beat, { opacity: 0, y: -12, pointerEvents: 'none', duration: span(HERO_FADE) }, at(until));
     });
-    // Tab onto a link in a beat that is not showing: the page goes to where that beat reads. Not for a click,
-    // and not when the window comes back to the front: the browser then focuses the same link once more, and
-    // the reader may be far down the page by now.
-    let back = false;
-    const onBlur = () => (back = true);
-    const onReturn = () => setTimeout(() => (back = false), 0); // the window's focus event comes before the link's
+    // Tab onto a link in a beat that is not showing: the page goes to where that beat reads. The Tab key only,
+    // whose focus arrives in the same task as the key: a click would lose its link from under the pointer, and
+    // a window coming back to the front focuses the same link again, with the reader far down the page.
+    let tab = false;
+    const onKey = (e: KeyboardEvent) => {
+      tab = e.key === 'Tab';
+      if (tab) setTimeout(() => (tab = false), 0);
+    };
     const onFocus = (e: FocusEvent) => {
-      const link = e.target as Element;
-      const i = beats.findIndex((beat) => beat.contains(link));
-      if (i < 0 || back || !link.matches(':focus-visible')) return;
+      const i = beats.findIndex((beat) => beat.contains(e.target as Node));
+      if (i < 0 || !tab) return;
       const [shown, until] = HERO_BEATS[i];
       const top = hero.getBoundingClientRect().top + window.scrollY;
       const length = hero.offsetHeight - window.innerHeight;
@@ -423,8 +424,7 @@ function mountSow(reduced: boolean): () => void {
       jumpTo(top + length * at(shown + 0.3 * (until - shown))); // past its fade in, before the ground lifts
     };
     hero.addEventListener('focusin', onFocus);
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('focus', onReturn);
+    window.addEventListener('keydown', onKey, true);
     // Going under (docs/08 H1): the soil darkens into plum, then the ground lifts while the roots grow down
     // to the foot of the screen. The lift eases in over just the stretch that ends it at the page's own
     // speed (a quadratic ends at 2 × distance / time), so the pin lets go without a change of pace.
@@ -436,8 +436,7 @@ function mountSow(reduced: boolean): () => void {
     tl.to({}, { duration: 0.001 }, 0.999); // so the timeline spans the whole run
     return () => {
       hero.removeEventListener('focusin', onFocus);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('focus', onReturn);
+      window.removeEventListener('keydown', onKey, true);
     };
   });
   return () => {

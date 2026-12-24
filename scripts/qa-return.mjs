@@ -6,7 +6,10 @@
 //   hash     a malformed # does not take the page down
 //   storage  with sessionStorage blocked, a reload and a # link still skip the loader
 //   focus    Tab onto a hero button shows its line; the window coming back to the front moves nothing
+//   click    a hero button pressed just after the pin lets go opens its page, by mouse and by touch
 //   films    a film cut on a long jump does not start again off screen; slow headers do not count as a stall
+//   queue    one film at a time on an ordinary scroll; a manifest that never comes holds no other film up
+//   copy     the contact page's copy button stays put, speaks on every press, and works without the clipboard
 //   404      a wrong address links to each language's own pages, whatever language the cookie names
 //
 // Usage: node scripts/qa-return.mjs [check ...] [--base http://localhost:3101]      Exit 1 when a check fails.
@@ -55,18 +58,25 @@ const loader = (page) =>
     return !!el && getComputedStyle(el).display !== 'none';
   });
 
+const film = (r) => r.url().match(/film\/(\w+\/\w+\.(?:h264|mp4))$/)?.[1];
+
 const checks = {
   async place() {
     for (const [w, h, tier] of [[390, 844, 'lite'], [1440, 900, 'full']]) {
       const page = await open(w, h);
       await page.goto(`${base}/en?tier=${tier}`);
       await ready(page);
+      // a first visit gets the italic face late, and it changes the height of a quote above: measure after it
+      await page.waitForFunction(() => [...document.fonts].some((f) => f.style === 'italic' && f.status === 'loaded'));
       await go(page, await page.evaluate(() => document.querySelector('#pillars').getBoundingClientRect().top + scrollY + 300));
       const was = await share(page);
       await page.reload({ waitUntil: 'domcontentloaded' });
       const covered = await loader(page);
       await ready(page);
-      say(!covered && (await share(page)) === was, `place: reload ${w}`, `share ${was} → ${await share(page)}, loader ${covered}`);
+      const top = () => page.evaluate(() => document.querySelector('#pillars').getBoundingClientRect().top);
+      const landed = await top();
+      await page.waitForTimeout(2000); // the last fonts are in by now, and must not have moved the page
+      say(!covered && (await share(page)) === was && Math.abs((await top()) - landed) < 2, `place: reload ${w}`, `share ${was} → ${await share(page)}, moved ${Math.round((await top()) - landed)} px after, loader ${covered}`);
       await follow(page, '/about');
       say((await y(page)) === 0, `place: a new page ${w}`, `opens at ${await y(page)}`);
       await page.goBack();
@@ -118,7 +128,8 @@ const checks = {
       const from = await y(page);
       await page.mouse.move(640, 400);
       await page.mouse.wheel(0, reload ? -1500 : 1200);
-      await page.waitForTimeout(500);
+      await page.waitForFunction((v) => Math.round(scrollY) !== v, from, { timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(400);
       const to = await y(page);
       await ready(page);
       say(from !== to && Math.abs((await y(page)) - to) < 60, `early: ${name}`, `${from}, wheeled to ${to}, after the scripts ${await y(page)}`);
@@ -169,10 +180,95 @@ const checks = {
     say(Math.abs((await y(page)) - 7000) < 5, 'focus: the window returns', `7000 → ${await y(page)}`);
     await page.context().close();
   },
+  async click() {
+    for (const [w, h, touch] of [[1440, 900, false], [390, 844, true]]) {
+      const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const page = await context.newPage();
+      for (const past of [60, 100]) {
+        await page.goto(`${base}/en?tier=lite`);
+        await ready(page);
+        const link = page.locator('[data-hero-beat] a').filter({ hasText: 'See the collection' }).first();
+        const end = await page.evaluate(() => {
+          const r = document.querySelector('[data-hero-pin]').parentElement.getBoundingClientRect();
+          return Math.round(r.bottom + scrollY - innerHeight);
+        });
+        await go(page, end + past);
+        const box = await link.boundingBox();
+        const spot = [box.x + box.width / 2, box.y + box.height / 2];
+        if (touch) await page.touchscreen.tap(...spot);
+        else await page.mouse.click(...spot);
+        const went = await page.waitForURL(/collections/, { timeout: 5000 }).then(() => true, () => false);
+        say(went, `click: ${touch ? 'tap' : 'mouse'} +${past}`, went ? 'opens Collections' : `the click is lost, page at ${await y(page)} (was ${end + past})`);
+      }
+      await context.close();
+    }
+  },
+  async queue() {
+    const page = await open();
+    const line = await page.context().newCDPSession(page);
+    await line.send('Network.enable');
+    await page.goto(`${base}/en?tier=still`); // puts the scripts in the cache, and no film
+    await ready(page);
+    await line.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 200_000, uploadThroughput: 200_000 });
+    const busy = new Set();
+    const log = [];
+    page.on('request', (r) => film(r) && (busy.add(film(r)), log.push(`start ${film(r)}`)));
+    page.on('requestfailed', (r) => film(r) && (busy.delete(film(r)), log.push(`cut ${film(r)}`)));
+    page.on('requestfinished', (r) => film(r) && busy.delete(film(r)));
+    await page.goto(`${base}/en?tier=lite`);
+    await ready(page);
+    await page.waitForTimeout(1500);
+    for (const to of [900, 1800, 2600, 3300, 3900]) {
+      await go(page, to);
+      await page.waitForTimeout(400);
+    }
+    await page.waitForTimeout(3000);
+    // the order of a cut and the start after it varies by an event: what counts is what is open now
+    say(busy.size === 1 && [...busy][0].startsWith('weave'), 'queue: scrolling on', `on the weave, downloading: ${[...busy].join(', ') || 'nothing'} (${log.join(', ')})`);
+    await page.context().close();
+
+    const hung = await open();
+    const asked = [];
+    hung.on('request', (r) => film(r) && asked.push(film(r)));
+    await hung.route(/seed\/manifest\.json/, () => {}); // never answered
+    await hung.goto(`${base}/en?tier=lite`);
+    await ready(hung);
+    await go(hung, 1000);
+    await hung.waitForTimeout(9000);
+    say(asked.some((f) => f.startsWith('weave')), 'queue: a hung manifest', asked.join(', ') || 'no other film asked for');
+    await hung.context().close();
+  },
+  async copy() {
+    const context = await browser.newContext({ viewport: { width: 1080, height: 810 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await context.newPage();
+    await page.goto(`${base}/vi/contact?tier=lite`);
+    await ready(page);
+    const button = page.locator('main form button[type=button]');
+    const said = () => page.locator('main form [role=status]').first().innerText();
+    await button.scrollIntoViewIfNeeded();
+    await button.hover(); // it lifts 2 px under the pointer
+    await page.waitForTimeout(600);
+    const before = await button.boundingBox();
+    await button.click();
+    await page.waitForTimeout(300);
+    const after = await button.boundingBox();
+    const first = await said();
+    say(Math.abs(after.x - before.x) < 1 && Math.abs(after.y - before.y) < 1 && Math.abs(after.width - before.width) < 1, 'copy: the button stays put', `x ${before.x | 0} → ${after.x | 0}, y ${before.y | 0} → ${after.y | 0}`);
+    await page.waitForTimeout(2500);
+    await button.click(); // a second press inside the four seconds
+    await page.waitForTimeout(2500);
+    const second = await said();
+    say(!!first && !!second, 'copy: said on every press', `"${first}", then "${second}" 2.5 s after the second press`);
+    await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new DOMException('no', 'NotAllowedError'))));
+    await page.waitForTimeout(2000);
+    await button.click();
+    await page.waitForTimeout(400);
+    say(!!(await said()), 'copy: clipboard refused', `"${await said()}"`);
+    await context.close();
+  },
   async films() {
     let page = await open(390, 800);
     const log = [];
-    const film = (r) => r.url().match(/film\/(\w+\/\w+\.(?:h264|mp4))$/)?.[1];
     const watch = () => {
       page.on('request', (r) => film(r) && log.push(`start ${film(r)}`));
       page.on('requestfailed', (r) => film(r) && log.push(`cut ${film(r)}`));
@@ -197,8 +293,10 @@ const checks = {
       await page.waitForTimeout(250);
       await page.evaluate(() => document.querySelector('#pillars').scrollIntoView({ behavior: 'instant' }));
       await page.waitForTimeout(700);
-      const last = log.filter((l) => l.includes('seed')).pop();
-      if (last?.startsWith('start')) loose.push(i + 1);
+      // up to 3 s for the browser to report the cut; the film itself would take a minute on this line
+      const running = () => log.filter((l) => l.includes('seed')).pop()?.startsWith('start');
+      for (let t = 0; t < 23 && running(); t++) await page.waitForTimeout(100);
+      if (running()) loose.push(i + 1);
     }
     const cuts = log.filter((l) => l.startsWith('cut seed')).length;
     say(cuts > 0 && !loose.length, 'films: a long jump', `6 jumps away from the seed film, cut ${cuts} times; still downloading off screen after ${loose.length}`);

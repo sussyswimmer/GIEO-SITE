@@ -923,4 +923,20 @@ Checks (production build): `qa-a11y` 20 of 20; `qa-fuller-b pace` on all seven s
 
 **Review, the same day.** An independent review of the first commit found eight defects, all fixed in the next one: a reader who scrolled before the scripts arrived was pulled back; the page jumped to the hero when the window came back to the front with a hero link focused; a malformed `#` (`/about#%`) took the page down; a film cut on a long jump could start again off screen, and slow response headers counted as a stall; the 404's Vietnamese links opened the English site; the Collections row could turn into a list while a phone's browser bar moved; with storage blocked the loader came back on every reload; a page visited twice had one place, not two. New check: `scripts/qa-return.mjs`. It fails on the first commit and passes on this one, on the server build and on the export.
 
-Not tested: a real iPhone (the browser bar and the Collections row above all), Safari, Firefox, a machine with a GPU, a real switch between browser tabs (the check sends the events a browser sends).
+**Four specialist reviews (copy, films, layouts, accessibility), each finding tried by a second reviewer.** Caused by this work and fixed:
+- A click or tap on a hero button just after the pin let go was lost: the page moved from under it. Now only the Tab key moves the page.
+- Two stages could each wait for the other's film, and a manifest that never came held every film up.
+- The copy button jumped to another line on an iPad on its side, was silent on a second press, and silent when the browser refused the clipboard.
+
+Older, or left half done, and fixed as well:
+- Two films shared a slow line on an ordinary scroll, so C3 was not true. A film that starts now cuts off the other.
+- The weave's button was cut off on phones 700 to 790 px tall and on tablets. Measured at 16 sizes in both languages: at least 17 px stand under it at every one.
+- The seed's tip poked through the E on portrait screens squarer than 3:4.
+- The Collections intro ran under the nav just above 640 px of height; the partner credit lay over the resting product on short, wide windows and over the cloth's thread on the narrowest phones.
+- A stage stood empty for some seconds when its film lost the GPU.
+- Shift+Tab left the weave's button behind its film. The wrong-address page had only "GIEO" for a title.
+- Found on the way: the italic font came 1.2 s late on a reload and slid the page 35 px under the reader.
+
+`qa-return` has new checks for these (`click`, `queue`, `copy`; `place` waits for the late fonts). On this build: `qa-return` passes on the server build and on the export, `qa-a11y` 20 of 20, weave `pace` on all seven screens, `contrast`, test:motion 61, test:models 25, test:images 4.
+
+Not tested: a real iPhone (the browser bar and the Collections row above all), Safari, Firefox, a machine with a GPU, a real switch between browser tabs on this build (the check sends the events a browser sends).

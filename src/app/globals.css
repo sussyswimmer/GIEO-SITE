@@ -223,10 +223,10 @@
      what it is under it in caption type. With the runtime up, on a screen tall enough to pin, the names
      stick beside the stage (below it under 1024) for --weave-run, which the runtime sets from WEAVE_PACE,
      and only the product resting on the stage is lit: the others are drawn in outline, like the second run
-     of a kinetic band. The divisor below keeps the block (label, names and captions, button) under the
-     phone stage. */
+     of a kinetic band. Under the phone stage the two names share what is left of the screen after the label,
+     the captions, the button and the gaps between them (10.5rem), so the button always shows whole. */
   .weave-names {
-    font-size: min(var(--fs-h2), (100svh - var(--stage-phone-weave)) / 4.6);
+    font-size: max(1.9rem, min(var(--fs-h2), (100svh - var(--stage-phone-weave) - 10.5rem) / 3.15));
     line-height: var(--lh-h2); letter-spacing: var(--ls-display);
   }
   .weave-names > li {
@@ -235,6 +235,8 @@
       translate var(--dur-reveal) var(--curve-out);
   }
   [data-weave-names] { --names-top: var(--stage-phone-weave); }
+  /* Shift+Tab: the browser scrolls a link into the screen, and there it would stand behind the sticky film. */
+  @media (max-width: 63.99rem) { #craft a { scroll-margin-top: calc(var(--stage-phone-weave) + 1rem); } }
   @media (min-width: 64rem) {
     .weave-names { font-size: min(var(--fs-h2), 14svh); }
     [data-weave-names] { --names-top: 0px; }
@@ -320,13 +322,14 @@
   [data-hero-pin] { position: relative; }
   #hero-title { justify-content: center; }
   /* The seed film hangs its seed at the middle of a tall screen, its tip at about 49 % of the height, right
-     behind the E. There the word stands on the seed: its feet at 48svh (0.085 em is the room under the
-     letters in their line box). Not on the Full tier, where the vine is grown round the word in the middle
+     behind the E. There the word stands on the seed: its feet at 48svh, or higher on a screen squarer than
+     3:4, where the film is scaled by the width and the tip rises (0.085 em is the room under the letters in
+     their line box). Not on the Full tier, where the vine is grown round the word in the middle
      and drops the seed itself. */
   @media (orientation: portrait) {
     html:not([data-tier="full"]) #hero-title {
       justify-content: flex-start;
-      padding-top: max(0px, calc(48svh - var(--nav-offset) - (var(--lh-hero) - 0.085) * var(--fs-hero)));
+      padding-top: max(0px, calc(min(48svh, 65svh - 22.7vw) - var(--nav-offset) - (var(--lh-hero) - 0.085) * var(--fs-hero)));
     }
   }
   [data-hero-run] { display: none; height: 150svh; }
@@ -611,7 +614,10 @@
   /* The intro's cloth hangs in the air like the products. */
   @keyframes showroom-float { 50% { translate: 0 -0.6rem; rotate: -1.5deg; } }
   html[data-track="on"] .showroom-cloth { animation: showroom-float 6s ease-in-out infinite; }
-  html[data-track="on"] .showroom-credit { display: block; position: absolute; right: var(--gutter); bottom: 1rem; }
+  html[data-track="on"] .showroom-credit {
+    display: block; position: absolute; inset: auto var(--gutter) 1rem; text-align: right; text-wrap: balance;
+    opacity: clamp(0, calc(var(--p, 1) * 6 - 1.7), 1); /* the first product is in the middle at 0.5 */
+  }
   html[data-track="on"] .showroom-cloth { width: min(100%, 22rem); }
   @media (min-width: 64rem) {
     html[data-track="on"] .showroom-run { --run: 134svh; }
@@ -626,7 +632,10 @@
     html[data-track="on"] .showroom-name { padding: 0 0 18svh; }
     html[data-track="on"] .showroom-credit { bottom: 1.5rem; }
   }
-  /* A short, wide window: the intro's title and text fit the pin only without its cloth. */
+  /* A short, wide window: the intro's cloth shrinks to the height its text leaves, then goes, and the credit
+     moves to the corner under the names, clear of the product that rests in the middle. */
+  @media (min-width: 48rem) { html[data-track="on"] .showroom-cloth { width: min(100%, 22rem, (100svh - 32rem) * 1.2); } }
+  @media (min-width: 64rem) and (max-height: 46rem) { html[data-track="on"] .showroom-credit { text-align: left; } }
   @media (min-width: 64rem) and (max-height: 40rem) { html[data-track="on"] .showroom-cloth { display: none; } }
   /* The canvas is drawing the products in their boxes: the pictures step aside (layout unchanged). */
   html[data-showroom="ready"] .showroom-still { opacity: 0; transition: opacity var(--dur-fade) var(--curve-out); }

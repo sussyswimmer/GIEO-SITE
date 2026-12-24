@@ -10,8 +10,9 @@ import { useMotionStore } from './motion-store';
  * frame: decoded straight from the raw stream where the browser has WebCodecs (mountFrames: any frame in a
  * few ms), by seeking an all-intra mp4 where it has not (mountVideo). Opaque films draw to a 2D canvas; alpha films go through a small WebGL compositor.
  * Still tier (reduced motion, Save-Data, a video error or 6 s with no data) crossfades the key frames instead.
- * Films download one at a time, the one nearest the screen first, and a download that is given up is cut off:
- * on a slow line two at once starved each other, timed out, and were each fetched again as mp4.
+ * Films download one at a time, the one nearest the screen first. A film that starts cuts off any other still on
+ * its way, which starts over when its turn comes, and a download that is given up is cut off too: on a slow
+ * line two at once starved each other, timed out, and were each fetched again as mp4.
  * No manifest: the stage keeps its gradient and reports data-media="none".
  */
 
@@ -19,7 +20,7 @@ const FADE_MS = 300; // --dur-fade
 const STALL_MS = 6000; // without a single new byte; a slow line that is still delivering is left to finish
 
 type Video = { update(frame: number): void; redraw(): void; destroy(): void };
-type Stage = { away(): number; waiting(): boolean; start(): void; sync(): void; destroy(): void };
+type Stage = { away(): number; waiting(): boolean; loading(): boolean; giveWay(): void; start(): void; sync(): void; destroy(): void };
 
 // The hero's vista (docs/08 H0): pale ridges drawn into the seed film's own canvas, under the frame. The
 // frame goes on with `darken`, so the film's cream ground keeps the ridges while the seed, soil and sprout,
@@ -223,6 +224,7 @@ function mountFrames(
   stage: HTMLElement,
   onShown: () => void,
   fail: () => void,
+  onLost: () => void,
   vista?: () => HTMLImageElement | null,
 ): Video | null {
   const seekInstead = () => mountVideo(m, set, stage, onShown, fail, vista);
@@ -256,6 +258,7 @@ function mountFrames(
     canvas?.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
     canvas?.remove();
     canvas = null;
+    if (shown >= 0) onLost(); // it was on screen (the GPU went away): the key frame stands in until the mp4 paints
     other = seekInstead();
     if (other) other.update(target);
     else fail();
@@ -387,6 +390,7 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
   let still = false; // forced: a video error or stall
   let near = false;
   let asked = false;
+  let slow = false; // the manifest has been out for longer than a stall
   let dead = false;
   let frame = 0;
   let wantKey = -1;
@@ -451,13 +455,17 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
     return Math.max(0, r.top - window.innerHeight, -r.bottom);
   };
   /** Near enough to want its film, and has not got it yet. */
-  const waiting = () => near && !videoOn && !still && !dead && stage.dataset.media !== 'none';
+  const waiting = () => near && !videoOn && !still && !dead && stage.dataset.media !== 'none' && (!!m || !slow);
+  const loading = () => !!video && !videoOn;
 
   const startVideo = () => {
     const t = tier();
     if (!m || video || still || !near || (t !== 'full' && t !== 'lite')) return;
     const mine = away();
-    if (rest().some((s) => s.waiting() && s.away() < mine)) return; // its turn comes through next()
+    // Its turn comes through next(). Of two on the screen the one already on its way goes first, or each would
+    // cut the other off in turn.
+    if (rest().some((s) => s.waiting() && (s.away() < mine || (s.away() === mine && s.loading())))) return;
+    rest().forEach((s) => s.giveWay());
     video = mountFrames(
       m,
       pickSet(m.sets, stage.clientWidth, stage.clientHeight, t === 'lite'), // the tier is only known here
@@ -473,6 +481,11 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
         still = true;
         stopVideo();
         next();
+      },
+      () => {
+        videoOn = false;
+        drawnKey = -1;
+        showKey();
       },
       art ? () => vista : undefined,
     );
@@ -493,6 +506,12 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
 
   const load = async () => {
     asked = true;
+    // A manifest that is slow to come holds no other film up. It is still waited for: late is better than never.
+    setTimeout(() => {
+      if (m || dead) return;
+      slow = true;
+      next();
+    }, STALL_MS);
     if (art) {
       const img = new Image();
       img.fetchPriority = 'low';
@@ -530,7 +549,7 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
       m = data;
       window.dispatchEvent(new Event('gieo:film'));
       update();
-      startVideo();
+      next(); // not only this one: another may have deferred to it, or be nearer by now
     } catch {
       if (!dead) stage.dataset.media = 'none';
       next();
@@ -572,6 +591,10 @@ function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
   return {
     away,
     waiting,
+    loading,
+    giveWay: () => {
+      if (loading()) stopVideo();
+    },
     start: startVideo,
     sync() {
       startVideo(); // the tier may have just arrived

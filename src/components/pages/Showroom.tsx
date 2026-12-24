@@ -122,8 +122,8 @@ export function Showroom({ name, tagline, body, credit, cloth, swatch, products 
               </li>
             ))}
           </ul>
-          {/* The partner credit rides with the products while they are on screen (a visual repeat of the
-              one in the intro, so screen readers hear it once). */}
+          {/* The partner credit rides with the products: it comes in with the first one, once the intro, which
+              carries the same line, is on its way out. A visual repeat, so screen readers hear it once. */}
           <small aria-hidden="true" className="showroom-credit text-caption text-fg-body">
             {credit}
           </small>

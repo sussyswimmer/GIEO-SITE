@@ -210,7 +210,7 @@ Fluid rhythm:
 | `--grid-gap` / `gap-x-gap` | 16 | 22 | 30 | 32 | Column gap |
 | `--handoff` | 48 | 66 | 89 | 96 | Height of the tone gradient at a section's top |
 | `--nav-offset` / `pt-nav` | 80 | 80 | 84 | 84 | Top clearance under the floating nav; `scroll-margin-top` |
-| `--stage-phone-weave` | `min(102.7vw + nav-offset, 64svh)`; from 760 px of height down it slides to 48svh at 664 | | | | Height of the sticky weave band below 1024 |
+| `--stage-phone-weave` | `min(102.7vw + nav-offset, 64svh, 100svh - 21rem)`, never under 48svh: 21rem is what the names and the button need | | | | Height of the sticky weave band below 1024 |
 | `--stage-phone-lotus` | `40svh`; from 760 px of height down it slides to 34svh at 664 | | | | Height of the sticky lotus band below 1024 |
 
 Redesign v2 values (docs/07 §2). `--beat-min` is gone: a beat is as tall as its copy. `--space-section-sm` starts at 32, not the brief's 40, to keep the Vietnamese phone page under 12.5 screens.
