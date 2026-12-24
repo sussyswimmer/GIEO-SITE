@@ -940,3 +940,7 @@ Older, or left half done, and fixed as well:
 `qa-return` has new checks for these (`click`, `queue`, `copy`; `place` waits for the late fonts). On this build: `qa-return` passes on the server build and on the export, `qa-a11y` 20 of 20, weave `pace` on all seven screens, `contrast`, test:motion 61, test:models 25, test:images 4.
 
 Not tested: a real iPhone (the browser bar and the Collections row above all), Safari, Firefox, a machine with a GPU, a real switch between browser tabs on this build (the check sends the events a browser sends).
+
+## 2026-12-24 · Published to the `/feedback/` preview
+
+From 94522cc to `gh-pages` 6593b31 (Maxwell's go-ahead), built with `GIEO_BASE_PATH=/GIEO-SITE/feedback`. The preview had been removed on 2026-12-04, so this puts it back; the root preview (abd46e2) is unchanged. Checked under the real path before pushing: `qa-return` (all but `404`), every route at 390 and 1440. Checked live, about a minute after the push: every route in both languages at both widths with no failed request or page error, and a sample of 65 files the same as the build. A wrong address under `/feedback/` shows the root's older 404 page, because GitHub Pages has one per site; the new one is at `/feedback/404.html`.
