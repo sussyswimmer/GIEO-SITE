@@ -17,6 +17,9 @@ import { ScrollCue } from './ScrollCue';
  * motion, nothing sticks, nothing sinks, and the same copy reads top to bottom under the first screen.
  * All copy here is ink or plum: it sits on a film.
  *
+ * On a phone the film is as tall as the screen gets (lvh) while the words are laid out in what shows with the
+ * browser bar up (svh): when the bar slides away the soil still reaches the foot of the screen, and nothing moves.
+ *
  * Beat type is sized to fit the box on a 375×667 phone in Vietnamese; the svh caps keep the dictionary
  * entry inside it on wide, short screens.
  */
@@ -27,9 +30,9 @@ export async function Sow() {
   const craft = await getTranslations('home.craft');
 
   return (
-    <Section tone="cream" glow="dawn" glowClassName="bottom-auto h-svh" pad="none" id="hero" labelledBy="hero-title">
+    <Section tone="cream" glow="dawn" glowClassName="bottom-auto h-lvh" pad="none" id="hero" labelledBy="hero-title">
       <div data-hero-pin>
-        <div data-hero-ground className="absolute inset-x-0 top-0 h-svh min-h-[34rem]">
+        <div data-hero-ground className="absolute inset-x-0 top-0 h-lvh min-h-(--hero-min)">
           <FilmStage scene="seed" className="!absolute inset-0" />
           {/* Act 1 (Full tier): the vine, the tree and the seed it drops, over the film and under the word. */}
           <VineStage />
@@ -37,7 +40,7 @@ export async function Sow() {
           <svg data-hero-roots data-ornament aria-hidden="true" />
         </div>
 
-        <div className="relative flex h-svh min-h-[34rem] flex-col">
+        <div className="relative flex h-svh min-h-(--hero-min) flex-col">
           <Container className="flex flex-1 flex-col pt-(--nav-offset)">
             {/* The first screen is the word alone (Maxwell, 2026-11-17: nothing pops up on load). The full
                 name stays in the heading for screen readers and search; the sub line and the ways in come

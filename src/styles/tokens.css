@@ -122,7 +122,9 @@
   /* Fluid rhythm (375 → 1440) */
   --space-section: clamp(3.5rem, 2.2676rem + 5.2582vw, 7rem);      /* 56 → 112 section padding-block */
   --space-section-sm: clamp(2rem, 1.1197rem + 3.7559vw, 4.5rem);   /* 32 → 72 short sections */
-  --gutter: clamp(1.25rem, 0.2817rem + 4.1315vw, 4rem);            /* 20 → 64 page side padding */
+  /* 20 → 64 page side padding, and never less than a phone's notch when it is held sideways: the page runs under
+     it (viewport-fit=cover, app/layout.tsx), so tones and films bleed to both edges while copy and nav stay clear. */
+  --gutter: max(clamp(1.25rem, 0.2817rem + 4.1315vw, 4rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --grid-gap: clamp(1rem, 0.6479rem + 1.5023vw, 2rem);             /* 16 → 32 column gap */
   --handoff: clamp(3rem, 1.9437rem + 4.507vw, 6rem);               /* 48 → 96 tone gradient height */
 
@@ -143,6 +145,8 @@
   --stage-phone-weave: min(102.7vw + var(--nav-offset), 64svh, max(48svh, 100svh - 21rem));
   --stage-phone-weave-top: clamp(2.5rem, 41.7svh - 14.8rem, var(--nav-offset));
   --stage-phone-lotus: min(40svh, max(34svh, 81.5svh - 19.7rem));
+  --stage-phone-lotus-top: var(--nav-offset); /* the part of it the lotus leaves free for the nav pill */
+  --hero-min: 34rem;          /* the first screen is never shorter than this */
   --deck-peek: 4.5rem;        /* how much of a stacked pillar card stays visible (its title row) */
 
   /* ── 7. Shape ──────────────────────────────────────────────────────────────── */
@@ -246,7 +250,12 @@
   :root {
     --stage-phone-weave: min(102.7vw + var(--nav-offset), 64svh);
     --stage-phone-weave-top: var(--nav-offset);
-    --stage-phone-lotus: 40svh;
+    /* The lotus scrolls by with the page, so it needs no room for the nav pill, and can fill the screen. */
+    --stage-phone-lotus: 84svh;
+    --stage-phone-lotus-top: 0.5rem;
+    /* The first screen is the film and the word alone: both fit the screen as it is, however short. */
+    --hero-min: 0rem;
+    --fs-hero: min(calc(min(100vw - 2 * var(--gutter), var(--wrap-max)) / 2.6), 46svh);
   }
 }
 

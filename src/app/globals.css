@@ -219,6 +219,16 @@
   [data-credit] { transition: opacity var(--dur-fade) var(--curve-out); }
   html[data-motion="on"] [data-credit]:not([data-on]) { opacity: 0; }
 
+  /* What pins needs a tall screen: 600 px with the browser bar showing (svh), never a min-height query. The bar
+     sliding away changes a query's answer (an iPhone SE goes from 553 to 628), and a section that starts or
+     stops pinning in mid scroll throws the reader most of a screen. The runtime marks such a screen with
+     html[data-tall] (src/lib/tall-screen.ts). The two film stages also stick before it is up and without JS,
+     so they ask in CSS: on a shorter screen `top` is so far above it that they never catch. */
+  .film-stick { position: relative; }
+  @media (prefers-reduced-motion: no-preference) {
+    .film-stick { position: sticky; top: min(0px, (100svh - 37.5rem) * 9999); }
+  }
+
   /* The weave's product run (docs/08 H2, Weave.tsx). In flow it is a list of two large names, each with
      what it is under it in caption type. With the runtime up, on a screen tall enough to pin, the names
      stick beside the stage (below it under 1024) for --weave-run, which the runtime sets from WEAVE_PACE,
@@ -241,12 +251,14 @@
     .weave-names { font-size: min(var(--fs-h2), 14svh); }
     [data-weave-names] { --names-top: 0px; }
   }
-  @media (min-height: 37.5rem) {
-    /* a block, not padding: a sticky box cannot leave its parent's content box */
-    html[data-motion="on"] [data-weave-run]::after { content: ""; display: block; height: var(--weave-run, 0px); }
-    html[data-motion="on"] [data-weave-names] {
-      position: sticky; top: var(--names-top); min-height: calc(100svh - var(--names-top));
-    }
+  /* a block, not padding: a sticky box cannot leave its parent's content box */
+  html[data-motion="on"][data-tall] [data-weave-run]::after { content: ""; display: block; height: var(--weave-run, 0px); }
+  html[data-motion="on"][data-tall] [data-weave-names] {
+    position: sticky; top: var(--names-top); min-height: calc(100svh - var(--names-top));
+  }
+  /* A phone on its side: nothing pins, so the names need not share a screen with the film. */
+  @media (orientation: landscape) and (max-height: 37.49rem) and (max-width: 63.99rem) {
+    .weave-names { font-size: min(var(--fs-h2), 18svh); }
   }
   html[data-motion="on"] .weave-names > li:not([data-active]) {
     color: transparent; -webkit-text-stroke-color: color-mix(in srgb, var(--cream) 60%, transparent);
@@ -322,14 +334,14 @@
   [data-hero-pin] { position: relative; }
   #hero-title { justify-content: center; }
   /* The seed film hangs its seed at the middle of a tall screen, its tip at about 49 % of the height, right
-     behind the E. There the word stands on the seed: its feet at 48svh, or higher on a screen squarer than
+     behind the E. There the word stands on the seed: its feet at 48lvh, or higher on a screen squarer than
      3:4, where the film is scaled by the width and the tip rises (0.085 em is the room under the letters in
      their line box). Not on the Full tier, where the vine is grown round the word in the middle
      and drops the seed itself. */
   @media (orientation: portrait) {
     html:not([data-tier="full"]) #hero-title {
       justify-content: flex-start;
-      padding-top: max(0px, calc(min(48svh, 65svh - 22.7vw) - var(--nav-offset) - (var(--lh-hero) - 0.085) * var(--fs-hero)));
+      padding-top: max(0px, calc(min(48lvh, 65lvh - 22.7vw) - var(--nav-offset) - (var(--lh-hero) - 0.085) * var(--fs-hero)));
     }
   }
   [data-hero-run] { display: none; height: 150svh; }
@@ -340,48 +352,48 @@
   [data-hero-beats] {
     display: flex; flex-direction: column; gap: 2.5rem;
     max-width: var(--measure-lead); padding-block: var(--space-section-sm);
+    margin-top: calc(max(100lvh, var(--hero-min)) - max(100svh, var(--hero-min))); /* clear of the film's foot */
   }
-  @media (min-height: 37.5rem) {
-    html[data-motion="on"] [data-hero-pin] { position: sticky; top: 0; height: 100svh; }
-    html[data-motion="on"] [data-hero-run] { display: block; }
-    html[data-motion="on"] [data-hero-beats] {
-      position: absolute; top: var(--nav-offset); left: var(--hero-left);
-      width: calc(min(var(--safe-x), 100vw - var(--gutter)) - var(--hero-left));
-      height: calc(var(--safe-y) - var(--nav-offset));
-      display: block; max-width: none; padding: 0;
-    }
-    /* Hidden only here, where the runtime that shows them is known to be running. */
-    html[data-motion="on"] [data-hero-beat] { position: absolute; inset: 0 0 auto; opacity: 0; pointer-events: none; }
+  html[data-motion="on"][data-tall] [data-hero-pin] { position: sticky; top: 0; height: 100svh; }
+  html[data-motion="on"][data-tall] [data-hero-run] { display: block; }
+  html[data-motion="on"][data-tall] [data-hero-beats] {
+    position: absolute; top: var(--nav-offset); left: var(--hero-left);
+    width: calc(min(var(--safe-x), 100vw - var(--gutter)) - var(--hero-left));
+    height: calc(var(--safe-y) - var(--nav-offset));
+    display: block; max-width: none; margin: 0; padding: 0;
   }
+  /* Hidden only here, where the runtime that shows them is known to be running. */
+  html[data-motion="on"][data-tall] [data-hero-beat] { position: absolute; inset: 0 0 auto; opacity: 0; pointer-events: none; }
 
   /* Going under (docs/08 H1). [data-hero-ground] is the film, the plum its soil sinks into, and the roots;
      the pin's timeline lifts it at the end of the run. The sink starts just above the soil line and reaches
      below the film, so the lifted ground uncovers only plum and the film never ends in a line: as far below
      as the ground lifts (HERO_LIFT, motion-runtime.ts) plus 3 px, which keeps a fractional screen height
      from leaving a hairline of cream at the hero's foot; any further would cover the page thread under the
-     hero. All of it is off unless the pin is on: in flow the film is just the first screen. Roots are
+     hero. (On a phone it lies over the weave's first plum by the height of the browser bar.)
+     All of it is off unless the pin is on: in flow the film is just the first screen. Roots are
      drawn by --root (1 hidden, 0 whole). */
   [data-hero-sink], [data-hero-roots] { display: none; }
-  @media (min-height: 37.5rem) {
-    html[data-motion="on"] [data-hero-sink] {
-      display: block; position: absolute; inset: 70% 0 calc(-15% - 3px); opacity: 0;
-      background-image: linear-gradient(to bottom, transparent,
-        color-mix(in srgb, var(--plum-ink) 26%, transparent) 20%,
-        color-mix(in srgb, var(--plum-ink) 70%, transparent) 44%, var(--plum-ink) 65%);
-    }
-    html[data-motion="on"] [data-hero-roots] {
-      --root: 1;
-      display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
-    }
-    [data-hero-roots] path { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: var(--root); }
+  html[data-motion="on"][data-tall] [data-hero-sink] {
+    display: block; position: absolute; inset: 70% 0 calc(-15% - 3px); opacity: 0;
+    background-image: linear-gradient(to bottom, transparent,
+      color-mix(in srgb, var(--plum-ink) 26%, transparent) 20%,
+      color-mix(in srgb, var(--plum-ink) 70%, transparent) 44%, var(--plum-ink) 65%);
   }
+  /* What the lift uncovers is plum from its first pixel, while the soil above it is still darkening. */
+  html[data-motion="on"][data-tall] [data-hero-ground]::after {
+    content: ""; position: absolute; inset: 100% 0 calc(-15% - 3px); background-color: var(--plum-ink);
+  }
+  html[data-motion="on"][data-tall] [data-hero-roots] {
+    --root: 1;
+    display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  }
+  [data-hero-roots] path { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: var(--root); }
   /* Where the hero does not pin (no JS, reduced motion, a short screen) its foot is still cream, so the
      weave takes its handoff from cream instead of meeting it in a line. The pin ends in plum and needs none.
      (!important beats the inline --from Section sets.) */
   #craft > .section-bg { --from: var(--cream) !important; }
-  @media (min-height: 37.5rem) {
-    html[data-motion="on"] #craft > .section-bg { --from: var(--plum-ink) !important; }
-  }
+  html[data-motion="on"][data-tall] #craft > .section-bg { --from: var(--plum-ink) !important; }
 
   /* The seam, simplified (Maxwell, 2026-11-17): no roots under the hero and no thread running into the
      weave film; the soil just sinks into plum and the weave stage is there, its warps already laid. */
@@ -584,6 +596,12 @@
   .showroom-still { position: absolute; inset: 0; }
   .showroom-cloth { aspect-ratio: 1600 / 1338; width: min(100%, 24rem); }
   .showroom-credit { display: none; }
+  /* The list on a phone held sideways: the name beside its picture, so a product fits the screen whole. */
+  @media (orientation: landscape) and (max-height: 37.49rem) and (max-width: 63.99rem) {
+    .showroom-product { grid-template-columns: 1fr 1fr; align-items: center; }
+    .showroom-name { font-size: 8.5vw; }
+    .showroom-box { width: min(100%, 80svh); margin-inline: auto; }
+  }
 
   /* --run is runLength(2) in src/lib/showroom.ts: the row travels at the pace it always had. */
   html[data-track="on"] .showroom-run { --run: 154svh; height: calc(100svh + var(--run)); padding: 0; }

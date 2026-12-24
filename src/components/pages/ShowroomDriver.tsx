@@ -2,20 +2,10 @@
 
 import { useEffect } from 'react';
 import { approach, focus, slotOffset, trackProgress } from '@/lib/showroom';
+import { isTallScreen } from '@/lib/tall-screen';
 
-/**
- * The row needs a screen's height (600 px) for a name and its product. A wide window has room beside them instead.
- * Measured in svh, not asked of a media query: a phone's browser bar sliding away changes the query's height, and
- * the row would become a list, and back, under the reader's thumb.
- */
-function fits(): boolean {
-  if (matchMedia('(min-width: 64rem)').matches) return true;
-  const probe = document.body.appendChild(document.createElement('div'));
-  probe.style.cssText = 'position:fixed;visibility:hidden;height:100svh';
-  const { height } = probe.getBoundingClientRect();
-  probe.remove();
-  return height >= 600;
-}
+/** The row needs a tall screen for a name and its product. A wide window has room beside them instead. */
+const fits = () => matchMedia('(min-width: 64rem)').matches || isTallScreen();
 
 /**
  * Moves the Collections track: while the run is pinned, scrolling down slides the row left (eased, never

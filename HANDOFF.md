@@ -88,6 +88,7 @@ All against `npm run build` + `npx next start -p 3101`.
 | `npm run typecheck`, `npm run lint`, `npm run content:check`, `npm run test:motion` | code and copy |
 | `node scripts/qa-lighthouse.mjs` | Lighthouse on all ten routes, mobile and desktop, against the budget in `docs/03-motion-and-3d.md` §7. Add `--base <preview URL>` once deployed. |
 | `node scripts/qa-a11y.mjs` | keyboard walk: skip link, every Tab stop ringed and on screen, no trap, phone menu by keyboard, alt text, headings, decorative media hidden |
+| `node scripts/qa-phone.mjs` | phones: layout at eleven sizes, the browser bar sliding away, the hero's lines, a notch, held sideways, the roots, no 3D download on Lite (`layout` alone about 90 s; split it with `--part 1/3`) |
 | `node scripts/qa-fuller-b.mjs all`, `qa-fuller-nav.mjs`, `qa-fuller-pages.mjs`, `qa-density.mjs`, `qa-redesign.mjs` | the scroll story, navigation, density and motion checks from earlier phases (some were written for Maxwell's Windows PC and launch Chrome with D3D11) |
 
 ## 9. Open before launch

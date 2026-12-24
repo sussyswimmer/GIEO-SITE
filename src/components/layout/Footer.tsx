@@ -39,14 +39,14 @@ export function Footer() {
     <Section as="footer" tone="cream" glow="dusk" pad="none">
       <Container className="pt-12 pb-10">
         <Grid className="items-center">
-          <div className="col-span-full md:col-span-2">
+          <div className="col-span-full md:col-span-1 lg:col-span-2">
             <Logo draw="view" siteName={t('meta.siteName')} homeLabel={t('nav.home')} />
           </div>
 
           {/* A plain list, not a second <nav> landmark */}
           <ul
             role="list"
-            className="col-span-full mt-6 grid grid-cols-2 gap-x-gap md:col-start-3 md:mt-0 md:flex md:flex-wrap md:justify-end md:gap-x-10"
+            className="col-span-full mt-6 grid grid-cols-2 gap-x-gap md:col-start-2 md:mt-0 md:flex md:flex-wrap md:justify-end md:gap-x-6 lg:col-start-3 lg:gap-x-10"
           >
             {NAV_LINKS.map(({ key, href }) => (
               <li key={key}>

@@ -28,15 +28,23 @@ function measureFrames(): Promise<{ avgFrameMs: number; frameMs: number }> {
   });
 }
 
-async function detectTier(): Promise<Tier> {
+/** What is known at once, before any frame has been timed. */
+function knownSignals(): TierSignals {
   const nav = navigator as NavigatorExtras;
-  const signals: TierSignals = {
+  return {
     override: new URLSearchParams(location.search).get('tier'),
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     saveData: !!nav.connection?.saveData,
     deviceMemory: nav.deviceMemory,
     cores: nav.hardwareConcurrency || 8,
   };
+}
+
+/** False once the Full tier is already ruled out: its 3D (three.js, half a megabyte) must not be fetched ahead then. */
+export const mayBeFull = () => pickTier(knownSignals()) === 'full';
+
+async function detectTier(): Promise<Tier> {
+  const signals = knownSignals();
   const tier = pickTier(signals);
   if (tier !== 'full') return tier;
 
