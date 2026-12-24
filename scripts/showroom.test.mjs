@@ -26,11 +26,12 @@ test("GIEO's two products, the bag then the lipstick holder, and nothing GIEO do
   assert.deepEqual([...PRODUCT_KEYS], ['bag', 'lipstick']);
 });
 
-test('the run keeps each product its scroll: three took 300/260svh, two take 219/171svh', () => {
-  assert.deepEqual(runLength(3), { phone: 300, desktop: 260 });
-  assert.deepEqual(runLength(2), { phone: 219, desktop: 171 });
+test('the run keeps the row at its pace, and ends on the last product: two take 154/134svh', () => {
+  assert.deepEqual(runLength(2), { phone: 154, desktop: 134 });
+  // one more product adds its own slot's scroll and nothing else
+  assert.equal(runLength(3).phone - runLength(2).phone, 81);
+  assert.ok(Math.abs(runLength(3).desktop - runLength(2).desktop - 88.6) < 1);
   assert.deepEqual(runLength(PRODUCT_KEYS.length), runLength(2));
-  for (let n = 1; n <= 6; n++) assert.ok(runLength(n).phone >= runLength(n).desktop, `${n} products`);
   // globals.css sets the run: the phone value, then the desktop one from 64rem
   const css = fs.readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8');
   const runs = [...css.matchAll(/\.showroom-run \{ --run: (\d+)svh/g)].map((m) => Number(m[1]));

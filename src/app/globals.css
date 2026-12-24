@@ -181,7 +181,7 @@
      the stage sits where it did. The Nối Bag and the Nếp Keychain at rest both stay within 17 to 83 % of the
      canvas, either way (film/weave/keys/s-0129, s-0149). */
   .weave-stage {
-    --s: calc((var(--stage-phone-weave) - var(--nav-offset)) / 0.955);
+    --s: calc((var(--stage-phone-weave) - var(--stage-phone-weave-top)) / 0.955);
     position: absolute; bottom: 0; left: 48.5%; translate: -50% 0; width: var(--s); aspect-ratio: 1;
     --sway-r: 0deg; --sway-y: 0px; /* explicit start values for the tween */
     /* the rest-time sway, and the glide that carries one product out and the next in (motion-runtime) */
@@ -223,10 +223,10 @@
      what it is under it in caption type. With the runtime up, on a screen tall enough to pin, the names
      stick beside the stage (below it under 1024) for --weave-run, which the runtime sets from WEAVE_PACE,
      and only the product resting on the stage is lit: the others are drawn in outline, like the second run
-     of a kinetic band. The divisor below keeps the block (label, names and captions, button) under the
-     phone stage. */
+     of a kinetic band. Under the phone stage the two names share what is left of the screen after the label,
+     the captions, the button and the gaps between them (10.5rem), so the button always shows whole. */
   .weave-names {
-    font-size: min(var(--fs-h2), (100svh - var(--stage-phone-weave)) / 4.6);
+    font-size: max(1.9rem, min(var(--fs-h2), (100svh - var(--stage-phone-weave) - 10.5rem) / 3.15));
     line-height: var(--lh-h2); letter-spacing: var(--ls-display);
   }
   .weave-names > li {
@@ -235,6 +235,8 @@
       translate var(--dur-reveal) var(--curve-out);
   }
   [data-weave-names] { --names-top: var(--stage-phone-weave); }
+  /* Shift+Tab: the browser scrolls a link into the screen, and there it would stand behind the sticky film. */
+  @media (max-width: 63.99rem) { #craft a { scroll-margin-top: calc(var(--stage-phone-weave) + 1rem); } }
   @media (min-width: 64rem) {
     .weave-names { font-size: min(var(--fs-h2), 14svh); }
     [data-weave-names] { --names-top: 0px; }
@@ -318,6 +320,18 @@
   #hero { --safe-x: 100vw; --safe-y: 42svh; --hero-left: max(var(--gutter), calc((100vw - var(--wrap-max)) / 2)); }
   @media (orientation: landscape) { #hero { --safe-x: 45vw; --safe-y: 64svh; } }
   [data-hero-pin] { position: relative; }
+  #hero-title { justify-content: center; }
+  /* The seed film hangs its seed at the middle of a tall screen, its tip at about 49 % of the height, right
+     behind the E. There the word stands on the seed: its feet at 48svh, or higher on a screen squarer than
+     3:4, where the film is scaled by the width and the tip rises (0.085 em is the room under the letters in
+     their line box). Not on the Full tier, where the vine is grown round the word in the middle
+     and drops the seed itself. */
+  @media (orientation: portrait) {
+    html:not([data-tier="full"]) #hero-title {
+      justify-content: flex-start;
+      padding-top: max(0px, calc(min(48svh, 65svh - 22.7vw) - var(--nav-offset) - (var(--lh-hero) - 0.085) * var(--fs-hero)));
+    }
+  }
   [data-hero-run] { display: none; height: 150svh; }
   @media (min-width: 64rem) { [data-hero-run] { height: 190svh; } }
   /* Act 1, the vine (VineScene, Full tier): its 180svh (ACT1_SVH, src/lib/vine.ts) go before the film's run. */
@@ -337,7 +351,7 @@
       display: block; max-width: none; padding: 0;
     }
     /* Hidden only here, where the runtime that shows them is known to be running. */
-    html[data-motion="on"] [data-hero-beat] { position: absolute; inset: 0 0 auto; opacity: 0; }
+    html[data-motion="on"] [data-hero-beat] { position: absolute; inset: 0 0 auto; opacity: 0; pointer-events: none; }
   }
 
   /* Going under (docs/08 H1). [data-hero-ground] is the film, the plum its soil sinks into, and the roots;
@@ -490,7 +504,8 @@
 
   /* The home page's loader (HeroLoader): the whole screen, cream, the word and a bar, from the first paint.
      It fades when done; the animation is the safety net that takes it away after 12 s whatever the script
-     does. Nothing under it scrolls while it is up (html[data-loading]). Reduced motion: no vine is coming, so no loader. */
+     does. Nothing under it scrolls while it is up (html[data-loading]). Reduced motion: no vine is coming, so
+     no loader. It plays once a visit: html[data-loader="off"] is set before the first paint (first-visit.ts). */
   .site-loader {
     position: fixed; inset: 0; z-index: 95; display: grid; place-content: center; justify-items: center; gap: 1.5rem;
     background-color: var(--cream);
@@ -511,6 +526,7 @@
   /* html[data-loading] is set and cleared by HeroLoader itself, so a page whose script never runs is never
      left unable to scroll. */
   html[data-loading] { overflow: hidden; }
+  html[data-loader="off"] .site-loader { display: none; }
   @media (prefers-reduced-motion: reduce) { .site-loader { display: none; } }
 
   /* The scroll cue (ScrollCue): an arrow at the foot of the first screen, nodding; it waits for the loader
@@ -549,10 +565,12 @@
   }
 
   /* Collections track (Showroom.tsx, ShowroomDriver.tsx, src/lib/showroom.ts). Default (no JS, reduced
-     motion, print): a plain list, intro then each product with its picture, then how to order. With the
-     driver on (html[data-track]): the run pins for --run, the row is one line wider than the screen and
-     slides left with the scroll; each product slot is about a screen wide, so one product hangs in the
-     middle at a time, its name beside it, brightening as it arrives (--f). */
+     motion, a small screen held sideways, print): a plain list, intro then each product with its picture.
+     With the driver on (html[data-track]): the run pins for --run, the row is one line wider than the screen
+     and slides left with the scroll; each product slot is about a screen wide, so one product hangs in the
+     middle at a time, its name beside it, brightening as it arrives (--f). The row ends with the last
+     product in the middle of the screen (its end padding). How to order comes after the photographs (AsMade):
+     nothing in the pin takes focus, and `clip` keeps a browser from scrolling the row by itself. */
   .showroom-run { padding-block: var(--space-section-sm); }
   .showroom-track {
     display: flex; flex-direction: column; gap: 3rem;
@@ -567,15 +585,14 @@
   .showroom-cloth { aspect-ratio: 1600 / 1338; width: min(100%, 24rem); }
   .showroom-credit { display: none; }
 
-  /* --run is runLength(2) in src/lib/showroom.ts: the Nối Bag and the Nếp Keychain each keep the scroll a
-     product had in the three-product row (300svh phone, 260svh desktop). */
-  html[data-track="on"] .showroom-run { --run: 219svh; height: calc(100svh + var(--run)); padding: 0; }
+  /* --run is runLength(2) in src/lib/showroom.ts: the row travels at the pace it always had. */
+  html[data-track="on"] .showroom-run { --run: 154svh; height: calc(100svh + var(--run)); padding: 0; }
   html[data-track="on"] .showroom-pin {
-    position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; align-items: center;
+    position: sticky; top: 0; height: 100svh; overflow: clip; display: flex; align-items: center;
   }
   html[data-track="on"] .showroom-track {
     flex-direction: row; align-items: center; gap: 0;
-    width: max-content; max-width: none; margin: 0; padding-inline: var(--gutter) 8vw;
+    width: max-content; max-width: none; margin: 0; padding-inline: var(--gutter) 0;
   }
   html[data-track="on"] .showroom-slot { flex: 0 0 auto; }
   html[data-track="on"] .showroom-intro { width: 84vw; padding-top: var(--nav-offset); }
@@ -583,6 +600,7 @@
     width: 100vw; height: 100svh; grid-template-rows: auto 1fr; gap: 0;
     padding: var(--nav-offset) 0 3rem;
   }
+  html[data-track="on"] .showroom-name { padding-inline: var(--gutter); } /* the slot is the whole screen here */
   html[data-track="on"] .showroom-box { width: 100%; height: 100%; aspect-ratio: auto; }
   /* Each letter rises, turns upright and fades in on its own, a beat after the one before (--i). */
   .showroom-word { display: inline-block; white-space: nowrap; }
@@ -596,11 +614,14 @@
   /* The intro's cloth hangs in the air like the products. */
   @keyframes showroom-float { 50% { translate: 0 -0.6rem; rotate: -1.5deg; } }
   html[data-track="on"] .showroom-cloth { animation: showroom-float 6s ease-in-out infinite; }
-  html[data-track="on"] .showroom-order { width: 72vw; padding-left: var(--gutter); }
-  html[data-track="on"] .showroom-credit { display: block; position: absolute; right: var(--gutter); bottom: 1rem; }
+  html[data-track="on"] .showroom-credit {
+    display: block; position: absolute; inset: auto var(--gutter) 1rem; text-align: right; text-wrap: balance;
+    opacity: clamp(0, calc(var(--p, 1) * 6 - 1.7), 1); /* the first product is in the middle at 0.5 */
+  }
   html[data-track="on"] .showroom-cloth { width: min(100%, 22rem); }
   @media (min-width: 64rem) {
-    html[data-track="on"] .showroom-run { --run: 171svh; }
+    html[data-track="on"] .showroom-run { --run: 134svh; }
+    html[data-track="on"] .showroom-track { padding-right: 12vw; } /* (100vw - a product's 76vw) / 2 */
     html[data-track="on"] .showroom-intro { width: min(44vw, 38rem); margin-right: 4vw; padding-top: 0; }
     html[data-track="on"] .showroom-title { font-size: clamp(3rem, 6vw, var(--fs-mega)); }
     html[data-track="on"] .showroom-name { font-size: clamp(2.75rem, 5.6vw, 6.5rem); }
@@ -608,10 +629,14 @@
       width: 76vw; grid-template-columns: 34% 1fr; grid-template-rows: 1fr; align-items: end;
       padding: var(--nav-offset) 0 0;
     }
-    html[data-track="on"] .showroom-name { padding-bottom: 18svh; }
-    html[data-track="on"] .showroom-order { width: 36vw; }
+    html[data-track="on"] .showroom-name { padding: 0 0 18svh; }
     html[data-track="on"] .showroom-credit { bottom: 1.5rem; }
   }
+  /* A short, wide window: the intro's cloth shrinks to the height its text leaves, then goes, and the credit
+     moves to the corner under the names, clear of the product that rests in the middle. */
+  @media (min-width: 48rem) { html[data-track="on"] .showroom-cloth { width: min(100%, 22rem, (100svh - 32rem) * 1.2); } }
+  @media (min-width: 64rem) and (max-height: 46rem) { html[data-track="on"] .showroom-credit { text-align: left; } }
+  @media (min-width: 64rem) and (max-height: 40rem) { html[data-track="on"] .showroom-cloth { display: none; } }
   /* The canvas is drawing the products in their boxes: the pictures step aside (layout unchanged). */
   html[data-showroom="ready"] .showroom-still { opacity: 0; transition: opacity var(--dur-fade) var(--curve-out); }
 }

@@ -473,6 +473,13 @@ function disposeTree(t: Tree) {
   });
 }
 
+/** Tells the page's loader (HeroLoader) that it has nothing more to wait for here. */
+function ready() {
+  if (document.documentElement.dataset.vineReady) return;
+  document.documentElement.dataset.vineReady = '1';
+  window.dispatchEvent(new Event('gieo:vine'));
+}
+
 function Vine() {
   const { size, gl, scene, invalidate, clock } = useThree();
   const root = useRef<Group>(null);
@@ -569,6 +576,7 @@ function Vine() {
     if (shown.current !== target || faded.current !== fadeTo) invalidate();
     gl.domElement.style.visibility = g.visible ? 'visible' : 'hidden'; // no layer to composite while there is nothing on it
     if (!g.visible) {
+      ready(); // the word is off screen, so there is no vine to draw: nothing may wait for one
       asleep.current = shown.current === target && faded.current === fadeTo && target >= 1;
       return;
     }
@@ -624,10 +632,7 @@ function Vine() {
       tree.current = { key, t: buildTree(letters, mx, my, by) };
       tree.current.t.group.add(seed.holder);
       g.add(tree.current.t.group);
-      if (!document.documentElement.dataset.vineReady) {
-        document.documentElement.dataset.vineReady = '1'; // VineStage's loading bar finishes on this
-        window.dispatchEvent(new Event('gieo:vine'));
-      }
+      ready();
     }
     const t = tree.current.t;
     t.group.position.copy(toWorld(word.left, word.top));

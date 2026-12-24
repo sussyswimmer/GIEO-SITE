@@ -15,7 +15,7 @@ The site must feel premium and alive: **three signature 3D scroll animations**, 
 5. `docs/05-build-plan.md`: stack and phases with checks
 6. `docs/06-skills.md`: which skills to load per phase
 7. `docs/00-open-questions.md`: things GIEO still has to answer (use placeholders, never block)
-8. `docs/07-redesign.md`, `docs/08-fuller.md`, `docs/09-feedback.md`: the later briefs, in that order. Each one overrides the files above, and the briefs before it, wherever they disagree. `09` is GIEO's first feedback (November 2026), applied to the showroom design Maxwell chose: display headings about 10 % smaller, the real products in the same 3D style, GIEO's photographs as prints.
+8. `docs/07-redesign.md`, `docs/08-fuller.md`, `docs/09-feedback.md`, `docs/10-critique.md`: the later briefs, in that order. Each one overrides the files above, and the briefs before it, wherever they disagree. `09` is GIEO's first feedback (November 2026), applied to the showroom design Maxwell chose: display headings about 10 % smaller, the real products in the same 3D style, GIEO's photographs as prints.
 
 ## Non-negotiables
 

@@ -135,8 +135,14 @@
   --target-min: 2.75rem; /* 44px touch target */
   /* Sticky film stage heights below 64rem (docs/07 §3). The weave canvas is 107.5vw wide there, so its warp
      beat bleeds off both sides (globals.css .weave-stage); the band shows 95.5 % of it under the nav pill. */
-  --stage-phone-weave: min(102.7vw + var(--nav-offset), 64svh);
-  --stage-phone-lotus: 40svh;
+  /* On a short phone screen (an iPhone in Safari shows about 664 px) both give the copy more room. Under the
+     weave the names, their captions and the button always have 21rem, down to a film of 48svh; the lotus goes
+     from its full share at 760 px down to 34svh at 664. Slopes, not media queries: a browser bar that slides
+     away changes the query's height in the middle of a scroll, and svh does not move. --stage-phone-weave-top
+     is how much of the band the film leaves free for the nav pill, which is away while the reader scrolls. */
+  --stage-phone-weave: min(102.7vw + var(--nav-offset), 64svh, max(48svh, 100svh - 21rem));
+  --stage-phone-weave-top: clamp(2.5rem, 41.7svh - 14.8rem, var(--nav-offset));
+  --stage-phone-lotus: min(40svh, max(34svh, 81.5svh - 19.7rem));
   --deck-peek: 4.5rem;        /* how much of a stacked pillar card stays visible (its title row) */
 
   /* ── 7. Shape ──────────────────────────────────────────────────────────────── */
@@ -231,6 +237,16 @@
   :root {
     --grid-cols: 12;
     --nav-top: 1rem;
+  }
+}
+
+/* A phone on its side: too short to pin anything, so the films stand in the page and keep their full share.
+   By orientation, not height alone: a browser bar sliding away must not resize a film in mid scroll. */
+@media (orientation: landscape) and (max-height: 37.49rem) {
+  :root {
+    --stage-phone-weave: min(102.7vw + var(--nav-offset), 64svh);
+    --stage-phone-weave-top: var(--nav-offset);
+    --stage-phone-lotus: 40svh;
   }
 }
 

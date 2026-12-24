@@ -9,6 +9,7 @@
 //   reduced   the same walk under prefers-reduced-motion at 1440x900: nothing sticky, no copy hidden
 //
 // Usage: node scripts/qa-fuller-b.mjs <pace|walk|contrast|reduced|all> [--base http://localhost:3112] [--out qa/fuller/b]
+//        [--sizes 1024x768,390x844]   pace only: these screens instead of all seven (each takes about a minute)
 // Exit 1 when a check fails.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -72,7 +73,8 @@ async function pace() {
       box.splice(0, 4, Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y));
     }
   }
-  for (const size of [[1280, 720], [1366, 768], [1536, 864], DESKTOP, [1920, 1080], [1024, 768], PHONE]) {
+  const all = '1280x720,1366x768,1536x864,1440x900,1920x1080,1024x768,390x844';
+  for (const size of arg('sizes', all).split(',').map((s) => s.split('x').map(Number))) {
     const [w, h] = size;
     const each = w >= 1024 ? 70 : 50; // a product's share of the brief's 210 / 150svh for three
     const page = await open('/en?tier=full', size); // ?tier exposes the QA hook; full is what this PC picks anyway

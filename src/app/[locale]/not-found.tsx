@@ -1,12 +1,14 @@
-import { Container, Heading, Section } from '@/components/ui';
+import { getLocale } from 'next-intl/server';
+import { NotFoundPage } from '@/components/layout/NotFoundPage';
+import { Section } from '@/components/ui';
+import type { routing } from '@/i18n/routing';
 
-// Renders inside the locale layout's <main>, so no <main> here. No copy key exists for a 404 message yet.
-export default function LocaleNotFound() {
+// For a page that calls notFound() itself: inside the locale layout's <main>, with its menu and footer.
+export default async function LocaleNotFound() {
+  const locale = (await getLocale()) as (typeof routing.locales)[number];
   return (
-    <Section tone="cream" glow="dawn">
-      <Container className="pt-nav">
-        <Heading as="h1">404</Heading>
-      </Container>
+    <Section tone="cream" glow="dawn" pad="none">
+      <NotFoundPage locales={[locale]} />
     </Section>
   );
 }

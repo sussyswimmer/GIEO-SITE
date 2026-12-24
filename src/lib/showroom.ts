@@ -1,5 +1,5 @@
 /**
- * The Collections gallery track: one row (intro, bag, lipstick holder, order) slides left while the reader
+ * The Collections gallery track: one row (intro, bag, lipstick holder) slides left while the reader
  * scrolls down. Each product hangs in the air in the middle, turning slowly, then glides out as the next
  * glides in (Maxwell, 2026-11-17). Pure math shared by the row's driver (ShowroomDriver), the 3D
  * (ShowroomScene) and the tests. No React, no three.js.
@@ -22,14 +22,18 @@ export const step = (x: number, a: number, b: number) => {
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
- * The pinned run's length (svh) for a row of `products`, phone and desktop (64rem up), so each product gets
- * the same scroll however many there are. The row first held three, on 300svh and 260svh; globals.css now
- * sets runLength(2), checked by scripts/showroom.test.mjs. The run scales with the row's travel, in vw: intro + order + end padding + gutter - one screen (69 phone, -5
- * desktop) plus one product slot each (100vw phone, 76vw desktop).
+ * The pinned run's length (svh) for a row of `products`, phone and desktop (64rem up). The row always travels
+ * at one pace, the one Maxwell tuned on the first row (three products and an order panel: 369vw over 300svh on
+ * a phone, 223vw over 260svh on a desktop). It ends with the last product in the middle, so it travels, in vw:
+ * gutter + intro + the products + end padding - one screen (5 + 84 + 100 each + 0 - 100 on a phone,
+ * 47 + 76 each + 12 - 96 with the intro's margin on a desktop). globals.css sets runLength(2), checked by
+ * scripts/showroom.test.mjs.
  */
 export function runLength(products: number) {
-  const scale = (base: number, rest: number, slot: number) => Math.round((base * (rest + slot * products)) / (rest + slot * 3));
-  return { phone: scale(300, 69, 100), desktop: scale(260, -5, 76) };
+  return {
+    phone: Math.round((300 / 369) * (100 * products - 11)),
+    desktop: Math.round((260 / 223) * (76 * products - 37)),
+  };
 }
 
 /** How far through the pinned run: 0 when the run's top meets the screen's top, 1 when the pin lets go. */

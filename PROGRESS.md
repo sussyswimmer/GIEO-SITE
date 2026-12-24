@@ -902,3 +902,45 @@ Maxwell: "where'd the animation on the Collections page go", "make the loading t
 Checked at iPhone 14 size on every page: no sideways overflow, no text under 12 px, no tap target under 40 px but the skip link, form fields at 16 px (no zoom on focus), no script errors. Typecheck clean, lint 0 errors, `test:motion` 61 of 61.
 
 Not done: Safari on iOS does not report memory and clamps the core count, so an iPhone is likely put on Lite (films, no live 3D; Collections slides its pictures). The home films are still about 16 MB of video over a full scroll on a phone, and the Blender stills (`/film/stills`) and `dusk`/`ridges` art still ship one large size. Not tested on a real iPhone.
+
+## 2026-12-24 · Critique: seven faults and how to order (`docs/10-critique.md`) ✅ on this container (Chromium)
+
+Maxwell asked for a design critique of the site, then: "Build fixes and order".
+
+- **Loader and place (C1).** Reloading Home part-way down used to lock the page for 10.6 s, and Back from About for 10.4 s. Now the loader plays once a visit and only at the top of the page: a reload is free in about 0.2 s, Back in about 0.1 s, and both land where the reader was (to the pixel at 1440×900 on Full; the same share of the same section at 390×844 on Lite). Switching language keeps the section and the share too. Lenis stopped a jump at the page length it had last measured, so a jump during start-up fell short: `jumpTo` (`motion-runtime.ts`) measures first.
+- **Collections row (C2).** The eighth Tab stop used to slide the pinned row sideways and leave it blank. How to order left the row, and the pin clips. The run is 154svh on a phone and 134svh from 64rem (`runLength`), with each product's own scroll as before.
+- **Films (C3).** On a slow line two films were downloaded at once, given up after 6 s and fetched again as mp4. Now one at a time, nearest first, once each (watched to the end at 5 and 12 Mbit/s; at 1.5 they were still arriving after 30 s and had not been given up).
+- **Hero (C4, C6).** In portrait on Lite and Still the word stands clear above the seed (feet at 48 % of the height at 390×844, 390×664, 320×640 and 768×1024). All four lines are in the accessibility tree from the start; Tab onto a hero button brings its line in.
+- **Short phones (C5).** At 390×664, 375×667 and 360×640 both product names and the button now show whole under the weave film.
+- **Contact and wrong addresses (C7).** The form is titled, has no email field, its button says that it opens the email app, and the address has a copy button. A wrong address shows a page in both languages.
+- **How to order (C8).** One block under the photographs, Instagram and email. No price or delivery time: GIEO has given none.
+
+New copy (all `DRAFT`, for GIEO to read): `collections.order.*`, `contact.form.*`, `notFound.title`.
+
+Checks (production build): `qa-a11y` 20 of 20; `qa-fuller-b pace` on all seven screens and `contrast`; `test:motion` 61, `test:models` 25, `test:images` 4; typecheck clean, lint 0 errors, `content:check` OK. The static export was built under `/GIEO-SITE/feedback` and served like GitHub Pages: loader, Back, reload, language switch and `404.html` work there. Screenshots: `qa/critique/`.
+
+`qa-redesign` fails eight checks (the last hero line at 375×667 in both languages, the initiative line held for one shot in four strips, the pillar deck that never stacks at 1440×900 in both languages) and `qa-boot` is over its 150 ms limit here. All of it is the same on the commit before this work, measured side by side; none of it was changed.
+
+**Review, the same day.** An independent review of the first commit found eight defects, all fixed in the next one: a reader who scrolled before the scripts arrived was pulled back; the page jumped to the hero when the window came back to the front with a hero link focused; a malformed `#` (`/about#%`) took the page down; a film cut on a long jump could start again off screen, and slow response headers counted as a stall; the 404's Vietnamese links opened the English site; the Collections row could turn into a list while a phone's browser bar moved; with storage blocked the loader came back on every reload; a page visited twice had one place, not two. New check: `scripts/qa-return.mjs`. It fails on the first commit and passes on this one, on the server build and on the export.
+
+**Four specialist reviews (copy, films, layouts, accessibility), each finding tried by a second reviewer.** Caused by this work and fixed:
+- A click or tap on a hero button just after the pin let go was lost: the page moved from under it. Now only the Tab key moves the page.
+- Two stages could each wait for the other's film, and a manifest that never came held every film up.
+- The copy button jumped to another line on an iPad on its side, was silent on a second press, and silent when the browser refused the clipboard.
+
+Older, or left half done, and fixed as well:
+- Two films shared a slow line on an ordinary scroll, so C3 was not true. A film that starts now cuts off the other.
+- The weave's button was cut off on phones 700 to 790 px tall and on tablets. Measured at 16 sizes in both languages: at least 17 px stand under it at every one.
+- The seed's tip poked through the E on portrait screens squarer than 3:4.
+- The Collections intro ran under the nav just above 640 px of height; the partner credit lay over the resting product on short, wide windows and over the cloth's thread on the narrowest phones.
+- A stage stood empty for some seconds when its film lost the GPU.
+- Shift+Tab left the weave's button behind its film. The wrong-address page had only "GIEO" for a title.
+- Found on the way: the italic font came 1.2 s late on a reload and slid the page 35 px under the reader.
+
+`qa-return` has new checks for these (`click`, `queue`, `copy`; `place` waits for the late fonts). On this build: `qa-return` passes on the server build and on the export, `qa-a11y` 20 of 20, weave `pace` on all seven screens, `contrast`, test:motion 61, test:models 25, test:images 4.
+
+Not tested: a real iPhone (the browser bar and the Collections row above all), Safari, Firefox, a machine with a GPU, a real switch between browser tabs on this build (the check sends the events a browser sends).
+
+## 2026-12-24 · Published to the `/feedback/` preview
+
+From 94522cc to `gh-pages` 6593b31 (Maxwell's go-ahead), built with `GIEO_BASE_PATH=/GIEO-SITE/feedback`. The preview had been removed on 2026-12-04, so this puts it back; the root preview (abd46e2) is unchanged. Checked under the real path before pushing: `qa-return` (all but `404`), every route at 390 and 1440. Checked live, about a minute after the push: every route in both languages at both widths with no failed request or page error, and a sample of 65 files the same as the build. A wrong address under `/feedback/` shows the root's older 404 page, because GitHub Pages has one per site; the new one is at `/feedback/404.html`.

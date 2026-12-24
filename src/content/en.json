@@ -108,6 +108,12 @@
       "tagline": "Connecting craft. Connecting people. Connecting futures.",
       "body": "Products crafted from canvas and handwoven fabrics.",
       "credit": "Products made with Chie Dù Pù Dù Pà"
+    },
+    "order": {
+      "heading": "How to order",
+      "body": "Tell us which piece you would like.",
+      "instagram": "Message GIEO on Instagram",
+      "email": "Email GIEO"
     }
   },
   "photos": {
@@ -205,11 +211,13 @@
     "instagramLabel": "Instagram",
     "facebookLabel": "Facebook",
     "form": {
+      "title": "Write to us",
       "name": "Name",
-      "email": "Email",
       "message": "Message",
-      "submit": "Send",
-      "note": "Your message opens in your email app."
+      "submit": "Open in your email app",
+      "note": "If nothing opens, write to us at this address:",
+      "copy": "Copy address",
+      "copied": "Address copied"
     }
   },
   "footer": {
@@ -223,5 +231,8 @@
   "common": {
     "seeCollection": "See the collection",
     "signoff": "This is GIEO, so far."
+  },
+  "notFound": {
+    "title": "We could not find this page."
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { rememberTier } from '@/lib/first-visit';
 import { useMotionStore } from '@/lib/motion-store';
 import { pickTier, type Tier, type TierSignals } from '@/lib/tier';
 
@@ -56,12 +57,15 @@ async function detectTier(): Promise<Tier> {
 export function useMotionTier(start = false) {
   const tier = useMotionStore((s) => s.tier);
   useEffect(() => {
-    if (!start || useMotionStore.getState().tier) return;
+    const known = useMotionStore.getState().tier;
+    if (known) document.documentElement.dataset.tier = known; // a language switch rebuilds <html> without it
+    if (!start || known) return;
     let cancelled = false;
     void detectTier().then((t) => {
       if (cancelled || useMotionStore.getState().tier) return;
       useMotionStore.setState({ tier: t });
       document.documentElement.dataset.tier = t;
+      rememberTier(t);
     });
     return () => {
       cancelled = true;
