@@ -108,6 +108,12 @@
       "tagline": "Nối nghề. Nối người. Nối tương lai.",
       "body": "Những sản phẩm được tạo nên từ vải canvas và vải dệt thủ công.",
       "credit": "Sản phẩm được thực hiện cùng Chie Dù Pù Dù Pà"
+    },
+    "order": {
+      "heading": "Cách đặt hàng",
+      "body": "Nhắn cho chúng mình món bạn thích.",
+      "instagram": "Nhắn GIEO qua Instagram",
+      "email": "Gửi email cho GIEO"
     }
   },
   "photos": {
@@ -205,11 +211,13 @@
     "instagramLabel": "Instagram",
     "facebookLabel": "Facebook",
     "form": {
+      "title": "Viết cho chúng mình",
       "name": "Họ và tên",
-      "email": "Email",
       "message": "Lời nhắn",
-      "submit": "Gửi",
-      "note": "Tin nhắn sẽ mở trong ứng dụng email của bạn."
+      "submit": "Mở trong ứng dụng email",
+      "note": "Nếu ứng dụng không mở, bạn hãy viết đến địa chỉ này:",
+      "copy": "Sao chép địa chỉ",
+      "copied": "Đã sao chép địa chỉ"
     }
   },
   "footer": {
@@ -223,5 +231,8 @@
   "common": {
     "seeCollection": "Xem bộ sưu tập",
     "signoff": "Đây là GIEO, tính đến hiện tại."
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang này."
   }
 }

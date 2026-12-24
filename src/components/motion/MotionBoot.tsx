@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useMotionTier } from '@/hooks/useMotionTier';
 import { afterLoad } from '@/lib/after-load';
 import { BOOT_DELAY_MS } from '@/lib/motion';
+import { watchSpot } from '@/lib/return-spot';
 
 // Imported (and so evaluated) one at a time before the runtime, which then finds them in the module cache.
 const WARM = [() => import('gsap'), () => import('lenis'), () => import('gsap/ScrollTrigger'), () => import('gsap/SplitText')];
@@ -40,6 +41,9 @@ export function MotionBoot() {
       events.forEach((e) => window.removeEventListener(e, onIntent));
     };
   }, []);
+
+  // Where the reader stands on this page: put back after Back, a reload or a language switch.
+  useEffect(() => watchSpot(), [pathname]);
 
   // 2. Mount page motion once per route, once the tier is known (the films read it from the store).
   useEffect(() => {

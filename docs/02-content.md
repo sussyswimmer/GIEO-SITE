@@ -137,7 +137,7 @@ Left out on purpose:
 
 Removed keys: `home.craft.products.tote`, `.mug`, `.coaster` and the whole `collections.hmong` block.
 
-Page layout (the showroom design, unchanged): the parallax hero; the plum gallery, whose row runs the intro (name, tagline, body, credit, the cloth still), the Nối Bag and the Nếp Keychain turning in 3D, each with its name and its kind small under it, then how to order; then "As made" on plum, GIEO's own photos of the two products as prints, each labelled with its name and kind, and one credit; then the band of names.
+Page layout (the showroom design, unchanged): the parallax hero; the plum gallery, whose row runs the intro (name, tagline, body, credit, the cloth still), the Nối Bag and the Nếp Keychain turning in 3D, each with its name and its kind small under it; then "As made" on plum, GIEO's own photos of the two products as prints, each labelled with its name and kind, and one credit; then how to order (`10-critique.md` C8): "Cách đặt hàng / How to order", "Nhắn cho chúng mình món bạn thích. / Tell us which piece you would like." and two buttons, Instagram and email (all `DRAFT`, `collections.order.*`); then the band of names.
 
 ## Photographs (`09-feedback.md` F3)
 

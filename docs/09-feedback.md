@@ -85,10 +85,12 @@ collection is **Nối Nếp**, made with Chie Dù Pù Dù Pà:
 - **Home, Hands** (`public/film/stills/products.webp`): the products still is now the bag with the keychain
   standing in front of it.
 - **Collections gallery** (`blender/scripts/weave.py` → `public/models/weave.glb`, `ShowroomScene.tsx`,
-  `Showroom.tsx`): the row is intro, Nối Bag, Nếp Keychain, how to order. Each product hangs and turns in its box
+  `Showroom.tsx`): the row is intro, Nối Bag, Nếp Keychain (how to order left the row for its own block under
+  the photographs, `10-critique.md` C8). Each product hangs and turns in its box
   as the tote did; the bag's strap sways, the keychain's clasp swings and the holder rocks round a three-quarter
   view. Each name has its kind small under it; the intro has the tagline. The pinned run keeps each product the
-  scroll it had: 219svh on a phone, 171svh from 64rem (`runLength(2)`, set in `globals.css`).
+  scroll it had: 154svh on a phone, 134svh from 64rem (`runLength(2)`, set in `globals.css`; 219 and 171 while how
+  to order was in the row).
 - **Portraits** for the Lite and no-canvas gallery (`blender/film/art.py` → `public/art/products/{bag,lipstick}.webp`).
 
 ## F3 · Real photographs, as prints

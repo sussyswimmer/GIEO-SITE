@@ -41,8 +41,8 @@ export async function Sow() {
           <Container className="flex flex-1 flex-col pt-(--nav-offset)">
             {/* The first screen is the word alone (Maxwell, 2026-11-17: nothing pops up on load). The full
                 name stays in the heading for screen readers and search; the sub line and the ways in come
-                at the end of the hero, in the last beat. */}
-            <h1 id="hero-title" className="flex flex-1 flex-col justify-center">
+                at the end of the hero, in the last beat. Where it stands is #hero-title in globals.css. */}
+            <h1 id="hero-title" className="flex flex-1 flex-col">
               <span lang="en" className="sr-only">
                 {t('eyebrow')}
               </span>

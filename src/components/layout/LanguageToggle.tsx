@@ -4,6 +4,7 @@ import { useLocale } from 'next-intl';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { cx } from '@/lib/cx';
+import { carrySpot } from '@/lib/return-spot';
 
 const CHIP = 'grid h-8 w-9 place-items-center rounded-pill text-ui font-medium';
 
@@ -37,12 +38,15 @@ export function LanguageToggle({
             href={pathname}
             locale={l}
             lang={l}
+            scroll={false}
             onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window: this page stays
+              carrySpot(); // the same place in the other language, not its top
               // A Link can't know the #fragment at render time; keep it so /get-involved#mentor stays put.
               const { hash } = window.location;
               if (!hash) return;
               e.preventDefault();
-              router.push(pathname + hash, { locale: l });
+              router.push(pathname + hash, { locale: l, scroll: false });
             }}
             className="group grid size-11 place-items-center rounded-pill transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale)"
           >

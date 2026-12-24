@@ -11,6 +11,7 @@ import { Cursor } from '@/components/layout/Cursor';
 import { MotionBoot } from '@/components/motion/MotionBoot';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { routing } from '@/i18n/routing';
+import { FIRST_PAINT } from '@/lib/first-visit';
 import { alternates } from '@/lib/seo';
 import { SITE_URL } from '@/lib/site';
 import '../globals.css';
@@ -46,8 +47,10 @@ export default async function LocaleLayout({ children, params }: Props) {
   preload('/fonts/playfair-display-latin-400-normal.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
 
   return (
-    <html lang={locale}>
+    // FIRST_PAINT writes data attributes on <html> before React arrives: it must not call that a mismatch.
+    <html lang={locale} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT }} />
         <NextIntlClientProvider messages={null}>
           <LateFonts />
           <SkipLink />

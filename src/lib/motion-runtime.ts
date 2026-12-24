@@ -18,6 +18,7 @@ import { beatsAt, timeOf, TRACKS, WEAVE_PACE, WEAVE_PRODUCTS, weaveRun } from '.
 import { coverPoint, type FilmManifest, type FilmSet } from './film';
 import { useMotionStore, type WeaveBeat } from './motion-store';
 import { mountClips } from './scrub-clip';
+import { holdSpot, settleSpot } from './return-spot';
 import { FILM_START } from './roots';
 import { ACT1_SVH, remap } from './vine';
 
@@ -43,6 +44,13 @@ const yieldToMain = (): Promise<void> => {
     port1.onmessage = () => resolve();
     port2.postMessage(null);
   });
+};
+
+/** Moves the page at once, with no glide. Lenis stops at the page length it last measured, so it measures first. */
+const jumpTo = (y: number) => {
+  if (!lenis) return window.scrollTo(0, y);
+  lenis.resize();
+  lenis.scrollTo(y, { immediate: true, force: true });
 };
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -384,12 +392,31 @@ function mountSow(reduced: boolean): () => void {
       { scale: 0.42, opacity: 0, y: () => Math.min(0, HERO_GHOST_TOP - word.offsetTop), transformOrigin: '0 0', duration: span(gone - whole) },
       at(whole),
     );
-    // autoAlpha: a beat's buttons leave the tab order while it is hidden
-    all('[data-hero-beat]').forEach((beat, i) => {
+    // Opacity only, never visibility: a beat that is not on screen yet must still be there for a screen reader
+    // and the Tab key. It takes no clicks meanwhile, so it cannot cover the beat that is showing.
+    const beats = all('[data-hero-beat]');
+    beats.forEach((beat, i) => {
       const [shown, until] = HERO_BEATS[i] ?? HERO_BEATS[HERO_BEATS.length - 1];
-      tl.fromTo(beat, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: span(HERO_FADE) }, at(shown - HERO_FADE));
-      if (until < 1) tl.to(beat, { autoAlpha: 0, y: -12, duration: span(HERO_FADE) }, at(until));
+      tl.fromTo(
+        beat,
+        { opacity: 0, y: 12, pointerEvents: 'none' },
+        { opacity: 1, y: 0, pointerEvents: 'auto', duration: span(HERO_FADE) },
+        at(shown - HERO_FADE),
+      );
+      if (until < 1) tl.to(beat, { opacity: 0, y: -12, pointerEvents: 'none', duration: span(HERO_FADE) }, at(until));
     });
+    // Tab onto a link in a beat that is not showing: the page goes to where that beat reads.
+    const onFocus = (e: FocusEvent) => {
+      const i = beats.findIndex((beat) => beat.contains(e.target as Node));
+      if (i < 0) return;
+      const [shown, until] = HERO_BEATS[i];
+      const top = hero.getBoundingClientRect().top + window.scrollY;
+      const length = hero.offsetHeight - window.innerHeight;
+      const p = (window.scrollY - top) / length;
+      if (p >= at(shown) && p <= at(until)) return;
+      jumpTo(top + length * at(shown + 0.3 * (until - shown))); // past its fade in, before the ground lifts
+    };
+    hero.addEventListener('focusin', onFocus);
     // Going under (docs/08 H1): the soil darkens into plum, then the ground lifts while the roots grow down
     // to the foot of the screen. The lift eases in over just the stretch that ends it at the page's own
     // speed (a quadratic ends at 2 × distance / time), so the pin lets go without a change of pace.
@@ -399,6 +426,7 @@ function mountSow(reduced: boolean): () => void {
       .fromTo('[data-hero-ground]', { yPercent: 0 }, { yPercent: -100 * HERO_LIFT, ease: 'power2.in', duration: lift }, 1 - lift)
       .fromTo('[data-hero-roots]', { '--root': 1 }, { '--root': 0, duration: lift }, 1 - lift);
     tl.to({}, { duration: 0.001 }, 0.999); // so the timeline spans the whole run
+    return () => hero.removeEventListener('focusin', onFocus);
   });
   return () => {
     mm.revert();
@@ -903,10 +931,12 @@ export function mountPage(): () => void {
         do steps[i++]();
         while (i < steps.length && performance.now() - t0 < SLICE_MS);
       });
+      holdSpot(jumpTo); // a reader coming back stays at their place while the pins make the page longer above it
       await yieldToMain();
     }
     document.fonts.removeEventListener('loadingdone', onFont);
     if (!live) return;
+    settleSpot();
     // Every step has run: QA scripts wait for this (not data-motion, which is set before the first step).
     root.dataset.motionReady = '';
     // QA hook; production readers never pass ?tier. pose() sets one film to timeline t.

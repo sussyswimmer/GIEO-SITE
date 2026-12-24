@@ -55,7 +55,6 @@ export default async function CollectionsPage({ params }: Props) {
         credit={credit}
         cloth={still('cloth')}
         products={products}
-        orderLabels={{ instagram: t('contact.instagramLabel'), email: t('contact.emailLabel') }}
       />
       <AsMade />
       <PageBand tone="paper" from="plum" items={products.map((p) => p.name)} />

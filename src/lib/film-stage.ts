@@ -9,14 +9,17 @@ import { useMotionStore } from './motion-store';
  * poster; never an <img>, so it cannot become the LCP element), then scrubs the film with one resident
  * frame: decoded straight from the raw stream where the browser has WebCodecs (mountFrames: any frame in a
  * few ms), by seeking an all-intra mp4 where it has not (mountVideo). Opaque films draw to a 2D canvas; alpha films go through a small WebGL compositor.
- * Still tier (reduced motion, Save-Data, a video error or a 6 s stall) crossfades the key frames instead.
+ * Still tier (reduced motion, Save-Data, a video error or 6 s with no data) crossfades the key frames instead.
+ * Films download one at a time, the one nearest the screen first, and a download that is given up is cut off:
+ * on a slow line two at once starved each other, timed out, and were each fetched again as mp4.
  * No manifest: the stage keeps its gradient and reports data-media="none".
  */
 
 const FADE_MS = 300; // --dur-fade
-const STALL_MS = 6000;
+const STALL_MS = 6000; // without a single new byte; a slow line that is still delivering is left to finish
 
 type Video = { update(frame: number): void; redraw(): void; destroy(): void };
+type Stage = { away(): number; waiting(): boolean; start(): void; sync(): void; destroy(): void };
 
 // The hero's vista (docs/08 H0): pale ridges drawn into the seed film's own canvas, under the frame. The
 // frame goes on with `darken`, so the film's cream ground keeps the ridges while the seed, soil and sprout,
@@ -178,7 +181,13 @@ function mountVideo(
   on('error', die);
   canvas.addEventListener('webglcontextlost', die);
   // iOS Low Power Mode rejects play() and ignores preload; a stalled network sends no event either.
-  const stall = setTimeout(() => shown < 0 && die(), STALL_MS);
+  let stall: ReturnType<typeof setTimeout>;
+  const wait = () => {
+    clearTimeout(stall);
+    if (shown < 0) stall = setTimeout(() => shown < 0 && die(), STALL_MS);
+  };
+  wait();
+  on('progress', wait);
 
   stage.append(canvas);
   video.src = `/film/${m.scene}/${set.id}.mp4`;
@@ -231,9 +240,12 @@ function mountFrames(
   let busy = false;
   let got: VideoFrame | null = null; // what the decoder gave for the frame in flight
   let held: VideoFrame | null = null; // the frame on screen, kept for a redraw
+  const download = new AbortController();
 
   const giveUp = () => {
     if (dead || other) return;
+    clearTimeout(stall);
+    download.abort();
     try {
       if (decoder?.state !== 'closed') decoder?.close();
     } catch {}
@@ -277,10 +289,16 @@ function mountFrames(
   };
 
   const base = `/film/${m.scene}/${set.id}.h264`;
-  const stall = setTimeout(() => shown < 0 && giveUp(), STALL_MS);
+  let stall: ReturnType<typeof setTimeout>;
+  const wait = () => {
+    clearTimeout(stall);
+    if (shown < 0 && !dead && !other) stall = setTimeout(() => shown < 0 && giveUp(), STALL_MS);
+  };
+  wait();
   void (async () => {
     try {
-      const index = await fetch(`${base}.json`);
+      const { signal } = download;
+      const index = await fetch(`${base}.json`, { signal });
       if (!index.ok) {
         void index.body?.cancel();
         throw new Error(String(index.status));
@@ -288,14 +306,24 @@ function mountFrames(
       const { codec, offsets: at } = (await index.json()) as { codec: string; offsets: number[] };
       const config: VideoDecoderConfig = { codec, optimizeForLatency: true };
       if (at.length !== m.frames + 1 || !(await VideoDecoder.isConfigSupported(config)).supported) throw new Error('unsupported');
-      const res = await fetch(base);
+      const res = await fetch(base, { signal });
       if (!res.ok) {
         void res.body?.cancel();
         throw new Error(String(res.status));
       }
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (dead || other) return;
-      if (bytes.length !== at[at.length - 1]) throw new Error('truncated');
+      const bytes = new Uint8Array(at[at.length - 1]);
+      let filled = 0;
+      const body = res.body!.getReader();
+      for (;;) {
+        const { done, value } = await body.read();
+        if (dead || other) return;
+        if (done) break;
+        if (filled + value.length > bytes.length) throw new Error('longer than its index');
+        bytes.set(value, filled);
+        filled += value.length;
+        wait();
+      }
+      if (filled !== bytes.length) throw new Error('truncated');
       canvas = document.createElement('canvas');
       canvas.width = set.w;
       canvas.height = set.h;
@@ -331,6 +359,7 @@ function mountFrames(
     },
     destroy() {
       clearTimeout(stall);
+      download.abort();
       other?.destroy();
       if (other) return void (dead = true);
       dead = true;
@@ -345,7 +374,8 @@ function mountFrames(
   };
 }
 
-function mountStage(stage: HTMLElement) {
+/** `rest`: the page's other stages. `next`: this film has arrived or been let go, so another may start. */
+function mountStage(stage: HTMLElement, rest: () => Stage[], next: () => void) {
   const scene = stage.dataset.film as SceneName;
   let m: FilmManifest | null = null;
   let set: FilmSet;
@@ -413,9 +443,19 @@ function mountStage(stage: HTMLElement) {
     paintKey();
   };
 
+  /** How far the stage is from the screen, in px: 0 while any of it shows. */
+  const away = () => {
+    const r = stage.getBoundingClientRect();
+    return Math.max(0, r.top - window.innerHeight, -r.bottom);
+  };
+  /** Near enough to want its film, and has not got it yet. */
+  const waiting = () => near && !videoOn && !still && !dead && stage.dataset.media !== 'none';
+
   const startVideo = () => {
     const t = tier();
     if (!m || video || still || !near || (t !== 'full' && t !== 'lite')) return;
+    const mine = away();
+    if (rest().some((s) => s.waiting() && s.away() < mine)) return; // its turn comes through next()
     video = mountFrames(
       m,
       pickSet(m.sets, stage.clientWidth, stage.clientHeight, t === 'lite'), // the tier is only known here
@@ -425,15 +465,18 @@ function mountStage(stage: HTMLElement) {
         // The video canvas sits on top: keep the poster until its fade-in is done, or the page shows through.
         setTimeout(() => videoOn && !dead && delete keys.dataset.on, FADE_MS);
         ready();
+        next();
       },
       () => {
         still = true;
         stopVideo();
+        next();
       },
       art ? () => vista : undefined,
     );
     if (!video) {
       still = true; // no alpha compositor: stop retrying on every store change
+      next();
       return;
     }
     video.update(frame);
@@ -488,6 +531,7 @@ function mountStage(stage: HTMLElement) {
       startVideo();
     } catch {
       if (!dead) stage.dataset.media = 'none';
+      next();
     }
   };
 
@@ -505,13 +549,17 @@ function mountStage(stage: HTMLElement) {
       near = e.isIntersecting;
       if (near && !asked) void load();
       else if (near) startVideo();
+      else next(); // out of the running: a film further on need not wait for this one
     },
     { rootMargin: '150% 0px' },
   );
   const farIo = new IntersectionObserver(
     (entries) => {
       const e = entries[entries.length - 1];
-      if (!e.isIntersecting && video) stopVideo();
+      if (!e.isIntersecting && video) {
+        stopVideo();
+        next();
+      }
     },
     { rootMargin: '300% 0px' },
   );
@@ -519,6 +567,9 @@ function mountStage(stage: HTMLElement) {
   farIo.observe(stage);
 
   return {
+    away,
+    waiting,
+    start: startVideo,
     sync() {
       startVideo(); // the tier may have just arrived
       update();
@@ -537,7 +588,12 @@ function mountStage(stage: HTMLElement) {
 
 /** Mounts every film stage on the page. Call after `load`; returns the cleanup. */
 export function mountFilms(): () => void {
-  const stages = [...document.querySelectorAll<HTMLElement>('[data-film]')].map(mountStage);
+  const stages: Stage[] = [];
+  const next = () => stages.forEach((s) => s.start());
+  document.querySelectorAll<HTMLElement>('[data-film]').forEach((el) => {
+    const s: Stage = mountStage(el, () => stages.filter((o) => o !== s), next);
+    stages.push(s);
+  });
   const unsubscribe = useMotionStore.subscribe(() => stages.forEach((s) => s.sync()));
   return () => {
     unsubscribe();

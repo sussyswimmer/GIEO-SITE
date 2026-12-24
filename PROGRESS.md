@@ -902,3 +902,23 @@ Maxwell: "where'd the animation on the Collections page go", "make the loading t
 Checked at iPhone 14 size on every page: no sideways overflow, no text under 12 px, no tap target under 40 px but the skip link, form fields at 16 px (no zoom on focus), no script errors. Typecheck clean, lint 0 errors, `test:motion` 61 of 61.
 
 Not done: Safari on iOS does not report memory and clamps the core count, so an iPhone is likely put on Lite (films, no live 3D; Collections slides its pictures). The home films are still about 16 MB of video over a full scroll on a phone, and the Blender stills (`/film/stills`) and `dusk`/`ridges` art still ship one large size. Not tested on a real iPhone.
+
+## 2026-12-24 · Critique: seven faults and how to order (`docs/10-critique.md`) ✅ on this container (Chromium)
+
+Maxwell asked for a design critique of the site, then: "Build fixes and order".
+
+- **Loader and place (C1).** Reloading Home part-way down used to lock the page for 10.6 s, and Back from About for 10.4 s. Now the loader plays once a visit and only at the top of the page: a reload is free in about 0.2 s, Back in about 0.1 s, and both land where the reader was (to the pixel at 1440×900 on Full; the same share of the same section at 390×844 on Lite). Switching language keeps the section and the share too. Lenis stopped a jump at the page length it had last measured, so a jump during start-up fell short: `jumpTo` (`motion-runtime.ts`) measures first.
+- **Collections row (C2).** The eighth Tab stop used to slide the pinned row sideways and leave it blank. How to order left the row, and the pin clips. The run is 154svh on a phone and 134svh from 64rem (`runLength`), with each product's own scroll as before.
+- **Films (C3).** On a slow line two films were downloaded at once, given up after 6 s and fetched again as mp4. Now one at a time, nearest first, once each (watched to the end at 5 and 12 Mbit/s; at 1.5 they were still arriving after 30 s and had not been given up).
+- **Hero (C4, C6).** In portrait on Lite and Still the word stands clear above the seed (feet at 48 % of the height at 390×844, 390×664, 320×640 and 768×1024). All four lines are in the accessibility tree from the start; Tab onto a hero button brings its line in.
+- **Short phones (C5).** At 390×664, 375×667 and 360×640 both product names and the button now show whole under the weave film.
+- **Contact and wrong addresses (C7).** The form is titled, has no email field, its button says that it opens the email app, and the address has a copy button. A wrong address shows a page in both languages.
+- **How to order (C8).** One block under the photographs, Instagram and email. No price or delivery time: GIEO has given none.
+
+New copy (all `DRAFT`, for GIEO to read): `collections.order.*`, `contact.form.*`, `notFound.title`.
+
+Checks (production build): `qa-a11y` 20 of 20; `qa-fuller-b pace` on all seven screens and `contrast`; `test:motion` 61, `test:models` 25, `test:images` 4; typecheck clean, lint 0 errors, `content:check` OK. The static export was built under `/GIEO-SITE/feedback` and served like GitHub Pages: loader, Back, reload, language switch and `404.html` work there. Screenshots: `qa/critique/`.
+
+`qa-redesign` fails eight checks (the last hero line at 375×667 in both languages, the initiative line held for one shot in four strips, the pillar deck that never stacks at 1440×900 in both languages) and `qa-boot` is over its 150 ms limit here. All of it is the same on the commit before this work, measured side by side; none of it was changed.
+
+Not tested: a real iPhone, Safari, Firefox, a machine with a GPU.

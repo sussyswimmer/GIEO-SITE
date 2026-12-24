@@ -32,6 +32,10 @@
     "collections.noinep.tagline",
     "collections.noinep.body",
     "collections.noinep.credit",
+    "collections.order.heading",
+    "collections.order.body",
+    "collections.order.instagram",
+    "collections.order.email",
     "photos.bag-pink.alt",
     "photos.lipstick-on-bag.alt",
     "photos.01-loom-weaver.alt",
@@ -80,11 +84,13 @@
     "contact.emailLabel",
     "contact.instagramLabel",
     "contact.facebookLabel",
+    "contact.form.title",
     "contact.form.name",
-    "contact.form.email",
     "contact.form.message",
     "contact.form.submit",
     "contact.form.note",
+    "contact.form.copy",
+    "contact.form.copied",
     "footer.supportedBy",
     "footer.madeWith",
     "footer.emailLabel",
@@ -96,7 +102,8 @@
     "home.journal.viewer.close",
     "home.journal.viewer.previous",
     "home.journal.viewer.next",
-    "home.journal.viewer.count"
+    "home.journal.viewer.count",
+    "notFound.title"
   ],
   "todo": [
     {

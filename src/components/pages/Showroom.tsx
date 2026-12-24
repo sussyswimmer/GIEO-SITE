@@ -1,8 +1,7 @@
 import Image from 'next/image';
 import { type CSSProperties, Fragment } from 'react';
-import { ButtonLink, type FramePhoto, type ProductPhoto, Prose, Section, Todo, ViWords } from '@/components/ui';
+import { type FramePhoto, type ProductPhoto, Prose, Section, ViWords } from '@/components/ui';
 import type { ProductKey } from '@/lib/showroom';
-import { EMAIL, INSTAGRAM_URL } from '@/lib/site';
 import type { Art } from './art';
 import { ShowroomDriver } from './ShowroomDriver';
 
@@ -29,7 +28,6 @@ type ShowroomProps = {
   cloth?: Art;
   swatch?: FramePhoto;
   products: ShowroomProduct[];
-  orderLabels: { instagram: string; email: string };
 };
 
 const SIZES = '(min-width: 1024px) 50vw, 90vw';
@@ -64,12 +62,13 @@ function ProductPicture({ product }: { product: ShowroomProduct }) {
 
 /**
  * The Collections gallery track (globals.css "Collections track", src/lib/showroom.ts). One row: the
- * collection's intro (Nối Nếp), its two products (the Nối Bag, the Nếp Keychain), how to order. With motion
+ * collection's intro (Nối Nếp), then its two products (the Nối Bag, the Nếp Keychain). With motion
  * the run pins and scrolling down slides the row left (ShowroomDriver); ShowroomScene hangs each product in
  * the air in its box, turning, and it glides out as the next glides in. Each box holds the product's picture
- * for when there is no 3D canvas. Without motion or JS: a plain list, top to bottom.
+ * for when there is no 3D canvas. Without motion or JS: a plain list, top to bottom. Nothing in the row takes
+ * focus: a link in it is off screen while it is not its turn. How to order comes after the photographs (AsMade).
  */
-export function Showroom({ name, tagline, body, credit, cloth, swatch, products, orderLabels }: ShowroomProps) {
+export function Showroom({ name, tagline, body, credit, cloth, swatch, products }: ShowroomProps) {
   const titleId = 'noinep-title';
   const clothPicture = swatch?.src ? (
     <Image src={swatch.src} alt={swatch.alt} fill sizes={SIZES} className="rounded-card object-cover" />
@@ -122,18 +121,6 @@ export function Showroom({ name, tagline, body, credit, cloth, swatch, products,
                 </div>
               </li>
             ))}
-
-            <li data-showroom-slot="order" className="showroom-slot showroom-order">
-              <div className="flex flex-col items-start gap-4">
-                <ButtonLink variant="primary" href={INSTAGRAM_URL}>
-                  {orderLabels.instagram}
-                </ButtonLink>
-                <ButtonLink variant="secondary" href={`mailto:${EMAIL}`}>
-                  {orderLabels.email}
-                </ButtonLink>
-                <Todo tag="shop" />
-              </div>
-            </li>
           </ul>
           {/* The partner credit rides with the products while they are on screen (a visual repeat of the
               one in the intro, so screen readers hear it once). */}

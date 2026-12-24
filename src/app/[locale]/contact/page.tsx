@@ -50,11 +50,13 @@ export default async function ContactPage({ params }: Props) {
               <ContactForm
                 siteName={t('meta.siteName')}
                 labels={{
+                  title: t('contact.form.title'),
                   name: t('contact.form.name'),
-                  email: t('contact.form.email'),
                   message: t('contact.form.message'),
                   submit: t('contact.form.submit'),
                   note: t('contact.form.note'),
+                  copy: t('contact.form.copy'),
+                  copied: t('contact.form.copied'),
                 }}
               />
             </div>
