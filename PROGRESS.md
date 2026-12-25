@@ -944,3 +944,31 @@ Not tested: a real iPhone (the browser bar and the Collections row above all), S
 ## 2026-12-24 · Published to the `/feedback/` preview
 
 From 94522cc to `gh-pages` 6593b31 (Maxwell's go-ahead), built with `GIEO_BASE_PATH=/GIEO-SITE/feedback`. The preview had been removed on 2026-12-04, so this puts it back; the root preview (abd46e2) is unchanged. Checked under the real path before pushing: `qa-return` (all but `404`), every route at 390 and 1440. Checked live, about a minute after the push: every route in both languages at both widths with no failed request or page error, and a sample of 65 files the same as the build. A wrong address under `/feedback/` shows the root's older 404 page, because GitHub Pages has one per site; the new one is at `/feedback/404.html`.
+
+## 2026-12-24 · Phones: what a real browser bar, a notch, WebKit and a sideways screen broke ✅ on this container (Chromium and WebKitGTK)
+
+Maxwell asked: "please work on mobile compatability now make sure everything works on a phone". The layout was already sound (no overflow, no small text or tap target); the faults were in what a desktop emulator does not show.
+
+- **Cream strip under the soil.** The hero was 100svh tall, so on every phone the page showed under the film once the browser bar slid away. The film is now `lvh` tall, and what the ground uncovers when it lifts is plum from the first pixel.
+- **The page jumped about 730 px on small phones.** Pins hung on `@media (min-height: 37.5rem)`, which an iPhone SE (553 px with the bar, 628 without) and small Androids cross in the middle of a scroll. They now ask for `svh` (`src/lib/tall-screen.ts`, `html[data-tall]`, `.film-stick`). The two fixed canvases no longer resize with the bar either.
+- **Two hero lines printed over each other** in their crossfade, on desktop too. The times are spaced so that one is gone before the next comes, and the initiative line holds longer (18svh on a phone, it was 13), for which the paragraph before it gives way (12svh, it was 18). Apart from the hero's lines the desktop is unchanged: every other place compared at 1440×900 and 1024×768 is the same picture as before.
+- **WebKit.** It ignores `darken` for a video frame, so the pink terraces vanished as soon as the film played; and it refused the second video frame as a texture, so the weave film stood still on an early frame. Both now go through a canvas copy, only in a browser that needs it (`film-stage.ts`). The second fault may belong to this container's graphics driver; where it does not occur the fix is eight checks at the film's start.
+- **Roots over the copy.** On the Full tier, a screen too short to pin had the live roots running down over the hero's text. They are drawn only where the hero pins.
+- **Held sideways.** GIEO stood under the fold, the lotus was 48 px, and a product was taller than the screen. All three fit a screen 340 px high now. With `viewport-fit=cover` colour runs under the notch, and `--gutter` keeps the copy clear of it.
+- **Smaller.** "Pù Dù Pà" slides only to the right on a phone, away from the vine. Lite phones no longer download three.js (about 900 KB of script, unpacked) that they never use. The footer links stay on one line at 768 px.
+
+New check: `scripts/qa-phone.mjs` (`layout`, `bar`, `lines`, `notch`, `sideways`, `roots`, `light`). On the commit before this work `bar`, `lines`, `notch`, `sideways` and `light` fail; now all pass, `layout` in 110 of 110 views on Lite and on Full.
+
+Also run on this work: `qa-return` all, `qa-a11y` 20 of 20, weave `pace` at 390×664 and 1440×900, `contrast`, test:motion 61, test:models 25, test:images 4, typecheck clean, lint 0 errors, `content:check` OK. By touch: menu, language, photo viewer and its swipe, a finger scrolling through the pins, a phone turned on its side and back. Screenshots: `qa/phone/`.
+
+`qa-redesign` now fails four checks, it was eight: the initiative line is held for two shots in all four strips. Left: the last hero line at 375×667 in both languages (it ends 2 and 23 px below the film's calm area) and the pillar deck that never stacks at 1440×900. `qa-boot` is over its 150 ms limit on Home here as before (worst 172 ms, 197 on the commit before).
+
+Not tested: a real iPhone or Android.
+
+Left as it is, for Maxwell: an iPhone reports few cores, so it gets Lite (the films, flat product pictures, no live 3D); `?tier=full` shows the other version on the phone in hand. A full scroll of Home is still about 16 MB of film on a phone: each film is inside its budget in `docs/07-redesign.md` §4, and lighter ones have to be encoded from the raw renders, which are not in the repo.
+
+## 2026-12-25 · Phone fixes published to the `/feedback/` preview
+
+From 89b2619 to `gh-pages` 3056f60 (Maxwell's go-ahead), built with `GIEO_BASE_PATH=/GIEO-SITE/feedback`. Only `feedback/` changed; the root preview (abd46e2) is the same. Checked under the real path before pushing: every route in both languages at 390 and 1440, `qa-phone` (all but `layout`), `qa-return` (`place`, `twice`, `early`, `focus`, `click`, `hash`, `copy`, `queue`). Checked live, about 50 s after the push: the same 20 routes with no failed request or page error, `qa-phone` `bar`, `sideways` and `light`, and a sample of files the same as the build.
+
+To try on a real phone: https://sussyswimmer.github.io/GIEO-SITE/feedback/en/ and the same address with `?tier=full` for the live 3D.

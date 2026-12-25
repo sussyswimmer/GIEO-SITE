@@ -33,8 +33,7 @@ export async function Weave() {
             // backdrop ([data-seam], globals.css) starts there, so the thread shows running in above it
             data-seam
             className={[
-              'relative z-(--z-content) col-span-full -mx-gutter h-(--stage-phone-weave) overflow-x-clip',
-              'motion-safe:[@media(min-height:37.5rem)]:sticky motion-safe:[@media(min-height:37.5rem)]:top-0',
+              'film-stick z-(--z-content) col-span-full -mx-gutter h-(--stage-phone-weave) overflow-x-clip',
               // the copy fades out under the stage instead of being cut
               'after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-linear-to-b after:from-plum-ink after:to-transparent',
               'lg:col-start-7 lg:col-end-13 lg:row-start-1 lg:ml-0 lg:h-svh lg:overflow-x-visible lg:bg-transparent lg:after:hidden',

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { loadVine } from '@/components/motion/VineStage';
+import { mayBeFull } from '@/hooks/useMotionTier';
 import { loaderSeen, skipLoader } from '@/lib/first-visit';
 import { useMotionStore } from '@/lib/motion-store';
 
@@ -33,6 +34,7 @@ export function HeroLoader({ word }: { word: string }) {
     const drawn = () => raise(1);
     const onLoad = () => {
       raise(0.3);
+      if (!mayBeFull()) return; // no vine is coming: the tier effect below ends the loader
       void loadVine().then(() => raise(0.75), () => setDone(true));
     };
     if (document.readyState === 'complete') onLoad();

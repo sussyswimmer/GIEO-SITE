@@ -20,6 +20,7 @@ import { useMotionStore, type WeaveBeat } from './motion-store';
 import { mountClips } from './scrub-clip';
 import { holdSpot, settleSpot } from './return-spot';
 import { FILM_START } from './roots';
+import { watchTallScreen } from './tall-screen';
 import { ACT1_SVH, remap } from './vine';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -160,10 +161,16 @@ function parallaxSteps(): Step[] {
   // its own width (negative: the other way). Two lines with opposite signs pass each other.
   all('[data-slide]').forEach((el) => {
     const v = Number(el.dataset.slide);
+    // Under 1024 the gutter is narrow and the vine runs down the left one: the same travel, all of it to the right.
+    const shift = () => (matchMedia('(min-width: 64rem)').matches ? 0 : Math.abs(v));
     gsap.fromTo(
       el,
-      { xPercent: v },
-      { xPercent: -v, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: SCRUB } },
+      { xPercent: () => shift() + v },
+      {
+        xPercent: () => shift() - v,
+        ease: 'none',
+        scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: SCRUB, invalidateOnRefresh: true },
+      },
     );
   });
   // A loose petal or leaf: it floats up past its place by data-float px each way, turning a little as it goes.
@@ -279,7 +286,9 @@ const HERO_FILM_VINE: [until: number, frame: number][] = [[0.3, 95], [0.92, 149]
 const HERO_WORD_VINE = [0, 0.16]; // the word and its plant shrink away as the seed drops
 const HERO_WORD = [0.12, 0.24]; // the headline is whole until the first, gone by the second
 // The last beat is the sub line and the two ways in (Sow.tsx): the first screen shows only the word.
-const HERO_BEATS: [shown: number, until: number][] = [[0.29, 0.45], [0.55, 0.67], [0.77, 0.86], [0.9, 1]];
+// Two beats share the same corner: between one's `until` and the next one's `shown` there must be two fades, or
+// the lines print over each other. The third, which says who GIEO is, holds longest after the dictionary entry.
+const HERO_BEATS: [shown: number, until: number][] = [[0.29, 0.44], [0.53, 0.61], [0.69, 0.81], [0.895, 1]];
 const HERO_FADE = 0.04;
 // The seam (docs/08 H1). In the last stretch of the pin the ground lifts by this share of the screen, as if
 // the camera went under it, and what it uncovers is already plum.
@@ -376,9 +385,7 @@ function mountSow(reduced: boolean): () => void {
   window.addEventListener('gieo:film', safe);
   ScrollTrigger.addEventListener('refresh', safe);
 
-  // The same query as the CSS pin (globals.css), kept live: a rotated phone must not keep one without the other.
-  const mm = gsap.matchMedia();
-  mm.add('(min-height: 37.5rem)', () => {
+  const pin = () => {
     // The CSS entrance has long finished; while it fills it would hold the transform GSAP is about to drive.
     gsap.set(word, { animation: 'none' });
     // The word shrinks away under the nav and is gone before the first beat arrives in the same corner.
@@ -438,9 +445,20 @@ function mountSow(reduced: boolean): () => void {
       hero.removeEventListener('focusin', onFocus);
       window.removeEventListener('keydown', onKey, true);
     };
+  };
+  // The same condition as the CSS pin (html[data-tall], which mountPage sets first), kept live: a rotated phone
+  // must not keep one without the other.
+  let pinned: gsap.Context | undefined;
+  let first = true;
+  const unwatch = watchTallScreen((tall) => {
+    pinned?.revert();
+    pinned = tall ? gsap.context(pin) : undefined;
+    if (!first) ScrollTrigger.refresh();
+    first = false;
   });
   return () => {
-    mm.revert();
+    unwatch();
+    pinned?.revert();
     window.removeEventListener('gieo:film', safe);
     ScrollTrigger.removeEventListener('refresh', safe);
     hero.style.removeProperty('--safe-x');
@@ -917,6 +935,8 @@ export function mountPage(): () => void {
 
   const controller = new AbortController();
   const undo: (() => void)[] = [];
+  // And only on a screen tall enough: before any step, so the CSS is settled when the triggers measure.
+  if (!reduced) undo.push(watchTallScreen((tall) => root.toggleAttribute('data-tall', tall)));
   const ctx = gsap.context(() => {});
   const keep = (fn: () => () => void): Step => () => void undo.push(fn());
   const steps: Step[] = [...revealSteps()];
@@ -964,6 +984,7 @@ export function mountPage(): () => void {
     undo.forEach((fn) => fn());
     ctx.revert();
     delete root.dataset.motion;
+    delete root.dataset.tall;
     // Reverted tweens don't fire onUpdate, so a return visit would start from the old pose.
     const zero = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
     useMotionStore.setState({ seed: 0, weave: zero(TRACKS.weave.beats), lotus: zero(TRACKS.lotus.beats) });

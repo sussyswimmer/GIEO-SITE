@@ -42,8 +42,7 @@ export async function Bloom() {
 
           <div
             className={[
-              'relative z-(--z-content) col-span-full -mx-gutter flex h-(--stage-phone-lotus) justify-center bg-cream px-gutter pt-(--nav-offset) pb-2',
-              'motion-safe:[@media(min-height:37.5rem)]:sticky motion-safe:[@media(min-height:37.5rem)]:top-0',
+              'film-stick z-(--z-content) col-span-full -mx-gutter flex h-(--stage-phone-lotus) justify-center bg-cream px-gutter pt-(--stage-phone-lotus-top) pb-2',
               'after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-linear-to-b after:from-cream after:to-transparent',
               'lg:col-start-1 lg:col-end-6 lg:row-start-1 lg:row-end-3 lg:mx-0 lg:h-svh lg:items-end lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-[4svh] lg:after:hidden',
             ].join(' ')}

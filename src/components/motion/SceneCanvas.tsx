@@ -119,7 +119,8 @@ export function SceneCanvas() {
   }, [pathname]);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-(--z-canvas)">
+    // lvh, not inset-0: a phone's browser bar sliding away must not resize (and so clear) the canvas in mid scroll
+    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-lvh z-(--z-canvas)">
       <CanvasBoundary>
       <Canvas
         // R3F's own wrapper defaults to pointer-events:auto, which would undo the parent's none.

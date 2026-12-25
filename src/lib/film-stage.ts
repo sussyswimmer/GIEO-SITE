@@ -73,20 +73,49 @@ void main() {
   gl_FragColor = vec4(min(c, vec3(a)), a); // codec noise can push rgb above a, which a premultiplied canvas would add as glow
 }`;
 
+type Source = HTMLVideoElement | VideoFrame;
+
+/** Copies a video frame into a canvas of its own first, for a browser that cannot use the frame directly. */
+function copier(w: number, h: number): (v: Source) => HTMLCanvasElement {
+  const copy = document.createElement('canvas');
+  copy.width = w;
+  copy.height = h;
+  const ctx = copy.getContext('2d', { alpha: false });
+  return (v) => {
+    ctx?.drawImage(v, 0, 0, w, h);
+    return copy;
+  };
+}
+
+/** WebKit draws a video frame as if `darken` were not set (a canvas or an image it blends). Black stays black if it is. */
+function blendsVideo(v: Source): boolean {
+  const dot = document.createElement('canvas');
+  dot.width = dot.height = 1;
+  const ctx = dot.getContext('2d', { alpha: false, willReadFrequently: true });
+  if (!ctx) return true;
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.globalCompositeOperation = 'darken';
+  ctx.drawImage(v, 0, 0, 1, 1);
+  return ctx.getImageData(0, 0, 1, 1).data[0] < 8;
+}
+
 /** Returns a paint(video) for the canvas, or null when the alpha compositor cannot start. */
 function painter(
   canvas: HTMLCanvasElement,
   set: FilmSet,
   alpha: boolean,
   vista?: () => HTMLImageElement | null,
-): ((v: HTMLVideoElement | VideoFrame, frame: number) => void) | null {
+): ((v: Source, frame: number) => void) | null {
   if (!alpha) {
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx || !vista) return ctx && ((v) => ctx.drawImage(v, 0, 0, set.w, set.h));
+    let copy: ReturnType<typeof copier> | null | undefined; // undefined until the first frame has been tried
     return (v, frame) => {
+      if (copy === undefined) copy = blendsVideo(v) ? null : copier(set.w, set.h);
+      const src = copy ? copy(v) : v;
       backdrop(ctx, vista(), set, frame);
       ctx.globalCompositeOperation = 'darken';
-      ctx.drawImage(v, 0, 0, set.w, set.h);
+      ctx.drawImage(src, 0, 0, set.w, set.h);
     };
   }
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
@@ -115,8 +144,21 @@ function painter(
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.clearColor(0, 0, 0, 0);
   gl.viewport(0, 0, set.w, set.h);
+  const upload = (v: TexImageSource) => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+  // A browser may take the first video frame as a texture and refuse the next (WebKitGTK does), which leaves the
+  // film standing on an old frame. So the first few uploads are checked (asking costs a GPU round trip), and a
+  // browser that refuses one gets a canvas copy from then on.
+  let checks = 8;
+  let copy: ReturnType<typeof copier> | null = null;
   return (v) => {
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+    upload(copy ? copy(v) : v);
+    if (!copy && checks > 0) {
+      checks--;
+      if (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()) {
+        copy = copier(2 * set.w, set.h);
+        upload(copy(v));
+      }
+    }
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
