@@ -966,3 +966,9 @@ Also run on this work: `qa-return` all, `qa-a11y` 20 of 20, weave `pace` at 390�
 Not tested: a real iPhone or Android.
 
 Left as it is, for Maxwell: an iPhone reports few cores, so it gets Lite (the films, flat product pictures, no live 3D); `?tier=full` shows the other version on the phone in hand. A full scroll of Home is still about 16 MB of film on a phone: each film is inside its budget in `docs/07-redesign.md` §4, and lighter ones have to be encoded from the raw renders, which are not in the repo.
+
+## 2026-12-25 · Phone fixes published to the `/feedback/` preview
+
+From 89b2619 to `gh-pages` 3056f60 (Maxwell's go-ahead), built with `GIEO_BASE_PATH=/GIEO-SITE/feedback`. Only `feedback/` changed; the root preview (abd46e2) is the same. Checked under the real path before pushing: every route in both languages at 390 and 1440, `qa-phone` (all but `layout`), `qa-return` (`place`, `twice`, `early`, `focus`, `click`, `hash`, `copy`, `queue`). Checked live, about 50 s after the push: the same 20 routes with no failed request or page error, `qa-phone` `bar`, `sideways` and `light`, and a sample of files the same as the build.
+
+To try on a real phone: https://sussyswimmer.github.io/GIEO-SITE/feedback/en/ and the same address with `?tier=full` for the live 3D.
